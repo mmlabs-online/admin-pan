@@ -7,7 +7,7 @@
 | Areas | api, ui, security |
 | Attempts | 0 |
 | Created | 2026-11-29 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/40 |
 
 ## Goal
 The role-assignment user picker (PAN-015c) finds a user with `POST /api/v1/users/search` and `email_match: "exact"` instead of `GET /api/v1/users?email=` (case-insensitive substring), so the email never travels in a URL or access log (R5) and staff pick exactly the account they typed.
