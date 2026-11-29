@@ -250,7 +250,10 @@ describe('RoleHoldersSheet', () => {
       .toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'Assign' }))
     const dialog = screen.getByRole('dialog', { name: /Assign Viewer/ })
-    await userEvent.fill(dialog.getByLabelText('Find a user by email'), 'ada')
+    await userEvent.fill(
+      dialog.getByLabelText('Find a user by email'),
+      'ada@example.com'
+    )
     await userEvent.keyboard('{Enter}')
     await userEvent.click(
       dialog.getByRole('button', { name: 'Choose ada@example.com' })

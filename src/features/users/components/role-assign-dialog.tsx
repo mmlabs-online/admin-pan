@@ -90,7 +90,7 @@ const roleLabel = (r: RoleDefinition) => `${r.name} (${r.key})`
 export function RoleAssignDialog({ api, target, onDone }: Props) {
   const source = usePermissionSource()
   const selfId = useSelfUserId()
-  const usersPermission = useActionPermission('users.view')
+  const usersPermission = useActionPermission('users.search')
   const orgsPermission = useActionPermission('organizations.view')
   const inFlight = useRef(false)
   const [phase, setPhase] = useState<'form' | 'confirm'>('form')

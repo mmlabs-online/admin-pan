@@ -4,7 +4,14 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query'
-import { getApi, isApiError, toPageParams, unwrap, type ApiClient } from '@/api'
+import {
+  getApi,
+  isApiError,
+  toPageParams,
+  unwrap,
+  type ApiClient,
+  type components,
+} from '@/api'
 import { type MutationSuccessOptions } from '@/lib/mutation-success'
 import { firstReason, isUnknownOutcome } from '@/features/apps/data/errors'
 import { organizationsKeys } from '@/features/organizations/api/queries'
@@ -21,6 +28,8 @@ type ListParams = {
 
 export const ASSIGNMENTS_PAGE_SIZE = 20
 export const PICKER_PAGE_SIZE = 10
+// `email` max length of POST /users/search (drift-tested against the OpenAPI).
+export const PICKER_EMAIL_MAX_LENGTH = 254
 // Picker results hold emails: drop them from memory soon after the dialog closes.
 export const PICKER_GC_TIME_MS = 5_000
 export const SESSIONS_PAGE_SIZE = 20
@@ -45,12 +54,19 @@ export const usersKeys = {
     [...usersKeys.detail(id), 'role-assignments'] as const,
   roleAssignments: (id: string, p: { limit: number; offset: number }) =>
     [...usersKeys.roleAssignmentsAll(id), p] as const,
-  // The typed email is in the key (as in the list); the short gcTime bounds it.
+  // The typed email is in the key, in memory only (R5): the request carries it
+  // in a POST body, never a URL. The key is never logged or persisted (no
+  // persister, no `meta` echo); gcTime is short and clearOnAuthChange clears it.
   picker: (email: string) =>
     [
       ...usersKeys.all,
       'picker',
-      { email, limit: PICKER_PAGE_SIZE, offset: 0 },
+      {
+        email,
+        email_match: 'exact',
+        limit: PICKER_PAGE_SIZE,
+        offset: 0,
+      },
     ] as const,
   sessionsAll: (id: string) => [...usersKeys.detail(id), 'sessions'] as const,
   sessions: (id: string, p: { limit: number; offset: number }) =>
@@ -132,8 +148,9 @@ export function userRoleAssignmentsQueryOptions(
 }
 
 /**
- * GET /api/v1/users?email= (case-insensitive substring) for the user picker.
- * No placeholder data: a stale result must never look like the current one.
+ * POST /api/v1/users/search with `email_match: 'exact'` (0 or 1 user) for the
+ * user picker: the email travels in the body, never in a URL (R5). No
+ * placeholder data: a stale result must never look like the current one.
  */
 export function userPickerQueryOptions(
   email: string,
@@ -142,11 +159,16 @@ export function userPickerQueryOptions(
   // eslint-disable-next-line @tanstack/query/exhaustive-deps
   return queryOptions({
     queryKey: usersKeys.picker(email),
-    queryFn: async ({ signal }) =>
+    queryFn: async ({
+      signal,
+    }): Promise<components['schemas']['Page_UserRead_']> =>
       unwrap(
-        await api.GET('/api/v1/users', {
-          params: {
-            query: { email, limit: PICKER_PAGE_SIZE, offset: 0 },
+        await api.POST('/api/v1/users/search', {
+          body: {
+            email,
+            email_match: 'exact',
+            limit: PICKER_PAGE_SIZE,
+            offset: 0,
           },
           signal,
         })
