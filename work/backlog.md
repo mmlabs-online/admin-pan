@@ -53,7 +53,7 @@ Phases: **1. UI with mock data** (PAN-001…008, done) → **2. Foundations** (P
 | PAN-033 | Adopt an @mmlabs/auth-client whose login() resolves after the provider state is updated | BACKLOG | P3 | auth, security | 0 | 2026-11-27 |
 | PAN-034 | Apps — issue credentials by scope (slice 1; roles in PAN-034b) | DONE | P1 | ui, api, auth, security | 1 | 2026-11-27 |
 | PAN-034b | Apps — set an app's default, org-owner and super-admin roles | DONE | P1 | ui, api, auth, security | 0 | 2026-11-27 |
-| PAN-035 | User picker searches with POST /users/search (exact email), no email in the URL | PLANNING | P1 | api, ui, security | 0 | 2026-11-29 |
+| PAN-035 | User picker searches with POST /users/search (exact email), no email in the URL | IN_PROGRESS | P1 | api, ui, security | 0 | 2026-11-29 |
 | PAN-036 | Use the API's new role fields (assignment_count, is_org_owner, role_name, org_name) and 409 reasons | BACKLOG | P2 | api, ui | 0 | 2026-11-29 |
 | PAN-037 | Name sort is case- and accent-insensitive; add Members sort to the Apps list | BACKLOG | P3 | api, ui | 0 | 2026-11-29 |
 
