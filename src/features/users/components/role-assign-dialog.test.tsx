@@ -591,21 +591,29 @@ describe('RoleAssignDialog, role fixed', () => {
       .not.toBeInTheDocument()
   })
 
-  it('search fires on Search or Enter only, trims and never sends an empty email; one result is not auto-selected', async () => {
+  it('search fires on Search or Enter only, trims and never sends an empty email; the one exact match is not auto-selected', async () => {
     const { client, seen } = fakeApi(assignmentsServer())
     const { screen } = await renderDialog(client, roleTarget())
     const input = screen.getByLabelText('Find a user by email')
-    const searches = () => seen.filter((r) => path(r) === '/api/v1/users')
-    await userEvent.fill(input, 'ada')
-    await expect.element(input).toHaveValue('ada')
+    const searches = () =>
+      seen.filter((r) => path(r) === '/api/v1/users/search')
+    await userEvent.fill(input, 'ada@example.com')
+    await expect.element(input).toHaveValue('ada@example.com')
     expect(searches()).toHaveLength(0)
     await userEvent.fill(input, '   ')
     domClick(screen.getByRole('button', { name: 'Search' }))
     expect(searches()).toHaveLength(0)
-    await userEvent.fill(input, '  ada  ')
+    await userEvent.fill(input, '  ada@example.com  ')
     await userEvent.click(screen.getByRole('button', { name: 'Search' }))
     await expect.element(screen.getByText('ada@example.com')).toBeVisible()
-    expect(searchOf(searches()[0]).get('email')).toBe('ada')
+    expect(searches()[0].method).toBe('POST')
+    expect(new URL(searches()[0].url).search).toBe('')
+    expect(await bodyOf(searches()[0])).toEqual({
+      email: 'ada@example.com',
+      email_match: 'exact',
+      limit: 10,
+      offset: 0,
+    })
     // Exactly one result: still nothing selected.
     // Negative assertions pass at once: let any auto-selection land first.
     await new Promise((r) => setTimeout(r, 100))
@@ -615,7 +623,7 @@ describe('RoleAssignDialog, role fixed', () => {
     await expect.element(screen.getByText(/Selected:/)).not.toBeInTheDocument()
     domClick(submit(screen))
     expect(posts(seen)).toHaveLength(0)
-    await searchFor(input, 'ann')
+    await searchFor(input, 'ANNA@Example.com')
     await expect.element(screen.getByText('anna@example.com')).toBeVisible()
     expect(searches()).toHaveLength(2)
   })
@@ -623,7 +631,10 @@ describe('RoleAssignDialog, role fixed', () => {
   it('selecting shows "Selected: …" and the POST goes to that row\'s id; Change returns to the results', async () => {
     const { client, seen } = fakeApi(assignmentsServer())
     const { screen } = await renderDialog(client, roleTarget())
-    await searchFor(screen.getByLabelText('Find a user by email'), 'ann')
+    await searchFor(
+      screen.getByLabelText('Find a user by email'),
+      'ann@example.com'
+    )
     await userEvent.click(
       screen.getByRole('button', { name: 'Choose ann@example.com' })
     )
@@ -642,7 +653,7 @@ describe('RoleAssignDialog, role fixed', () => {
     const { client } = fakeApi(assignmentsServer())
     const { screen } = await renderDialog(client, roleTarget())
     const input = screen.getByLabelText('Find a user by email')
-    await searchFor(input, 'ann')
+    await searchFor(input, 'ann@example.com')
     await userEvent.click(
       screen.getByRole('button', { name: 'Choose ann@example.com' })
     )
@@ -659,7 +670,7 @@ describe('RoleAssignDialog, role fixed', () => {
       .element(submit(screen))
       .toHaveAttribute('aria-disabled', 'true')
 
-    await userEvent.fill(input, 'ann')
+    await userEvent.fill(input, 'ann@example.com')
     await userEvent.keyboard('{Enter}')
     await userEvent.click(
       screen.getByRole('button', { name: 'Choose ann@example.com' })
@@ -676,16 +687,17 @@ describe('RoleAssignDialog, role fixed', () => {
   it('a late response for an old term never changes the list or the selection', async () => {
     let release: (r: Response) => void = () => {}
     const base = assignmentsServer()
-    const { client } = fakeApi((req) =>
-      path(req) === '/api/v1/users' && searchOf(req).get('email') === 'an'
+    const { client } = fakeApi(async (req) =>
+      path(req) === '/api/v1/users/search' &&
+      ((await bodyOf(req)) as { email: string }).email === 'ada@example.com'
         ? new Promise<Response>((resolve) => (release = resolve))
         : base(req)
     )
     const { screen } = await renderDialog(client, roleTarget())
     const input = screen.getByLabelText('Find a user by email')
-    await searchFor(input, 'an')
+    await searchFor(input, 'ada@example.com')
     await expect.element(screen.getByText('Searching…')).toBeVisible()
-    await searchFor(input, 'ann')
+    await searchFor(input, 'anna@example.com')
     await expect.element(screen.getByText('anna@example.com')).toBeVisible()
     release(json(pageOf([ADA], 10, 0)))
     await new Promise((r) => setTimeout(r, 50))
@@ -698,54 +710,139 @@ describe('RoleAssignDialog, role fixed', () => {
       .toHaveAttribute('aria-disabled', 'true')
   })
 
-  it('shows "No users match.", "Refine the search." when there are more than 10, and a 403 panel', async () => {
-    const many = Array.from({ length: 12 }, (_, i) => ({
-      ...ADA,
-      id: `0b9c6a2e-3f5d-4c1a-9a7e-${String(i).padStart(12, '0')}`,
-      email: `bob${i}@example.com`,
-    }))
-    const { client } = fakeApi(assignmentsServer({ users: many }))
+  it("an email with no account shows 'No account with this email.'; a 403 shows the forbidden panel", async () => {
+    const { client } = fakeApi(assignmentsServer())
     const one = await renderDialog(client, roleTarget())
-    await searchFor(one.screen.getByLabelText('Find a user by email'), 'zzz')
-    await expect.element(one.screen.getByText('No users match.')).toBeVisible()
-    await searchFor(one.screen.getByLabelText('Find a user by email'), 'bob')
+    const input = one.screen.getByLabelText('Find a user by email')
     await expect
-      .element(
-        one.screen.getByText(/More than 10 users match. Refine the search./)
-      )
+      .element(input)
+      .toHaveAccessibleDescription('Enter the full email address.')
+    await searchFor(input, 'zzz@example.com')
+    await expect
+      .element(one.screen.getByText('No account with this email.'))
       .toBeVisible()
     await one.screen.unmount()
 
     const denied = fakeApi(
       assignmentsServer({
         over: (req) =>
-          path(req) === '/api/v1/users'
+          path(req) === '/api/v1/users/search'
             ? apiError(403, 'permission_denied')
             : undefined,
       })
     )
     const two = await renderDialog(denied.client, roleTarget())
-    await searchFor(two.screen.getByLabelText('Find a user by email'), 'a')
+    await searchFor(
+      two.screen.getByLabelText('Find a user by email'),
+      'a@example.com'
+    )
     await expect
       .element(two.screen.getByRole('alert'))
       .toHaveTextContent("You don't have permission to do this")
+  })
+
+  it('org picker: more than 10 matches shows "More than 10 organizations match. Refine the search."', async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      ...ACME,
+      id: `c0000001-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      name: `Acme ${i}`,
+      slug: `acme-${i}`,
+    }))
+    const { client } = fakeApi(assignmentsServer({ orgs: many }))
+    const { screen } = await renderDialog(client, userTarget())
+    await choose(screen, 'App', /Calechip/)
+    await choose(screen, 'Role', /Member/)
+    await userEvent.click(
+      screen.getByRole('radio', { name: 'One organization' })
+    )
+    await searchFor(screen.getByLabelText('Find an organization'), 'acme')
+    await expect
+      .element(
+        screen.getByText(/More than 10 organizations match. Refine the search./)
+      )
+      .toBeVisible()
+  })
+
+  it('a 422 (validation_error or unprocessable email_required) shows fixed copy, no Retry and never the server text', async () => {
+    const copy =
+      "This email can't be searched. Enter the full address, up to 254 characters."
+    for (const failure of [
+      apiError(422, 'validation_error', [
+        { type: 'string_too_long', loc: ['body', 'email'], msg: 'server msg' },
+      ]),
+      apiError(422, 'unprocessable', [
+        { field: 'email_match', reason: 'email_required' },
+      ]),
+    ]) {
+      const { client } = fakeApi(
+        assignmentsServer({
+          over: (req) =>
+            path(req) === '/api/v1/users/search' ? failure.clone() : undefined,
+        })
+      )
+      const { screen } = await renderDialog(client, roleTarget())
+      await searchFor(
+        screen.getByLabelText('Find a user by email'),
+        'ann@example.com'
+      )
+      await expect.element(screen.getByRole('alert')).toHaveTextContent(copy)
+      await expect
+        .element(screen.getByRole('button', { name: 'Retry' }))
+        .not.toBeInTheDocument()
+      await expect
+        .element(screen.getByText(/server (text|msg)/))
+        .not.toBeInTheDocument()
+      await screen.unmount()
+    }
+  })
+
+  it('a non-422 error shows "Couldn\'t search." and Retry resends the POST', async () => {
+    let fail = true
+    const { client, seen } = fakeApi(
+      assignmentsServer({
+        over: (req) => {
+          if (path(req) !== '/api/v1/users/search' || !fail) return undefined
+          fail = false
+          return apiError(500, 'internal_error')
+        },
+      })
+    )
+    const { screen } = await renderDialog(client, roleTarget())
+    await searchFor(
+      screen.getByLabelText('Find a user by email'),
+      'ann@example.com'
+    )
+    await expect.element(screen.getByText("Couldn't search.")).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await expect.element(screen.getByText('ann@example.com')).toBeVisible()
+    expect(
+      seen.filter(
+        (r) => r.method === 'POST' && path(r) === '/api/v1/users/search'
+      )
+    ).toHaveLength(2)
   })
 
   it('a display name with markup and U+202E renders as literal text inside bdi', async () => {
     const tricky: User = { ...ANN, display_name: '<b>x</b>\u202Eevil' }
     const { client } = fakeApi(assignmentsServer({ users: [tricky] }))
     const { screen } = await renderDialog(client, roleTarget())
-    await searchFor(screen.getByLabelText('Find a user by email'), 'ann')
+    await searchFor(
+      screen.getByLabelText('Find a user by email'),
+      'ann@example.com'
+    )
     const name = screen.getByText('<b>x</b>\u202Eevil')
     await expect.element(name).toBeVisible()
     expect((await name.element()).tagName).toBe('BDI')
     expect((await name.element()).querySelector('b')).toBeNull()
   })
 
-  it('the email only appears in the users search request: not in a toast or any other URL', async () => {
+  it('the email travels only in the search request body: never in a URL or a toast', async () => {
     const { client, seen } = fakeApi(assignmentsServer())
     const { screen } = await renderDialog(client, roleTarget())
-    await searchFor(screen.getByLabelText('Find a user by email'), 'ann')
+    await searchFor(
+      screen.getByLabelText('Find a user by email'),
+      'ann@example.com'
+    )
     await userEvent.click(
       screen.getByRole('button', { name: 'Choose ann@example.com' })
     )
@@ -756,10 +853,14 @@ describe('RoleAssignDialog, role fixed', () => {
       '@'
     )
     for (const r of seen) {
-      if (path(r) === '/api/v1/users') continue
       expect(r.url).not.toContain('@')
+      expect(r.url).not.toContain('%40')
       expect(r.url).not.toContain('ann')
     }
+    const search = seen.find((r) => path(r) === '/api/v1/users/search')!
+    expect(((await bodyOf(search)) as { email: string }).email).toBe(
+      'ann@example.com'
+    )
   })
 })
 
@@ -767,7 +868,10 @@ describe('RoleAssignDialog, keyboard and missing input', () => {
   it('ArrowDown and Tab through the result rows never select one; Enter on a row does and focuses Change', async () => {
     const { client } = fakeApi(assignmentsServer())
     const { screen } = await renderDialog(client, roleTarget())
-    await searchFor(screen.getByLabelText('Find a user by email'), 'ann')
+    await searchFor(
+      screen.getByLabelText('Find a user by email'),
+      'ann@example.com'
+    )
     const row = screen.getByRole('button', { name: 'Choose ann@example.com' })
     await expect.element(row).toBeVisible()
     ;(row.element() as HTMLElement).focus()
@@ -794,7 +898,11 @@ describe('RoleAssignDialog, keyboard and missing input', () => {
     await expect.element(screen.getByText('Choose a user.')).toBeVisible()
     await expect.element(input).toHaveFocus()
     await expect.element(input).toHaveAttribute('aria-invalid', 'true')
-    await expect.element(input).toHaveAccessibleDescription('Choose a user.')
+    await expect
+      .element(input)
+      .toHaveAccessibleDescription(
+        'Enter the full email address. Choose a user.'
+      )
     expect(posts(seen)).toHaveLength(0)
   })
 

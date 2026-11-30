@@ -793,6 +793,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search users (filters in the body)
+         * @description Same filters, `include` and pagination as `GET /users`, with the email in the JSON body so it stays out of URLs and access logs. Answers 200 (a read, not 201); read-only, no audit entry.
+         */
+        post: operations["search_users_api_v1_users_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_id}": {
         parameters: {
             query?: never;
@@ -928,6 +948,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessRole */
+        AccessRole: {
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+            /**
+             * Expires At
+             * @description Null when the assignment does not expire.
+             */
+            expires_at: string | null;
+            /**
+             * Org Id
+             * @description Null for an app-scope assignment.
+             */
+            org_id: string | null;
+            /**
+             * Role Id
+             * Format: uuid
+             */
+            role_id: string;
+            /** Role Key */
+            role_key: string;
+        };
         /**
          * AccountList
          * @description A single document, not `Page[T]`: bounded per device (proposed D22).
@@ -955,6 +1000,17 @@ export interface components {
          * @enum {string}
          */
         ActorKind: "user" | "system" | "anonymous";
+        /** AppAccess */
+        AppAccess: {
+            /**
+             * App
+             * @description App key.
+             */
+            app: string;
+            app_status: components["schemas"]["AppStatus"];
+            /** Roles */
+            roles: components["schemas"]["AccessRole"][];
+        };
         /**
          * AppCreate
          * @description New apps are `active`; their default role is the built `<key>:member` (no input for it).
@@ -2067,6 +2123,17 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[UserWithAccessRead] */
+        Page_UserWithAccessRead_: {
+            /** Items */
+            items: components["schemas"]["UserWithAccessRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /**
          * PermissionCreate
          * @description `is_admin` absent or null: false, except `<app>:*` and admin-app permissions, which are
@@ -2462,6 +2529,44 @@ export interface components {
          */
         UserStatusUpdate: {
             status: components["schemas"]["UserStatus"];
+        };
+        /**
+         * UserWithAccessRead
+         * @description `UserRead` plus the active-access summary (`include=access`, USR-34).
+         */
+        UserWithAccessRead: {
+            /**
+             * Access
+             * @description Active role assignments grouped by app key; at most 20 in total.
+             */
+            access: components["schemas"]["AppAccess"][];
+            /**
+             * Access Truncated
+             * @description True when the user has more than 20 active ones.
+             */
+            access_truncated: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Display Name */
+            display_name: string | null;
+            /** Email */
+            email: string;
+            /** Email Verified At */
+            email_verified_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["UserStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** VerifyEmailRequest */
         VerifyEmailRequest: {
@@ -6021,6 +6126,129 @@ export interface operations {
                 };
             };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    search_users_api_v1_users_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * App
+                     * @description App key filter.
+                     */
+                    app?: string | null;
+                    /** Email */
+                    email?: string | null;
+                    /** @description `exact` or `contains` (default). Requires `email`. */
+                    email_match?: ("exact" | "contains") | null;
+                    /**
+                     * Include
+                     * @description Opt-in extras; only `access`.
+                     */
+                    include?: "access"[] | null;
+                    /**
+                     * Limit
+                     * @default 20
+                     */
+                    limit?: number;
+                    /**
+                     * Offset
+                     * @default 0
+                     */
+                    offset?: number;
+                    /**
+                     * Role Id
+                     * @description Role id filter.
+                     */
+                    role_id?: string | null;
+                    status?: ("active" | "disabled") | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UserWithAccessRead_"] | components["schemas"]["Page_UserRead_"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Length required (length_required) */
+            411: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Body larger than 4 KiB (payload_too_large) */
+            413: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Type must be application/json (unsupported_media_type) */
+            415: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description validation_error (body shape) or unprocessable with reason unknown_app, unknown_role, role_not_in_app or email_required */
             422: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */

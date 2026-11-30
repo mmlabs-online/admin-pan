@@ -65,12 +65,17 @@ export const holder = (over: Partial<RoleHolder> = {}): RoleHolder => ({
 })
 
 const path = (req: Request) => new URL(req.url).pathname
+const isSearch = (r: Request) =>
+  r.method === 'POST' && path(r) === '/api/v1/users/search'
+// The user search is a POST but a read.
 export const writes = (seen: Request[], method?: string) =>
-  seen.filter((r) => (method ? r.method === method : r.method !== 'GET'))
+  seen.filter(
+    (r) => !isSearch(r) && (method ? r.method === method : r.method !== 'GET')
+  )
 export const bodyOf = (req: Request) => req.clone().json() as Promise<unknown>
 
 type Options = {
-  /** Users the email search searches. */
+  /** Users the email search searches (GET list: substring; POST search: per `email_match`). */
   users?: User[]
   /** Assignments of ADA; POST and DELETE change this array. */
   assignments?: Assignment[]
@@ -99,6 +104,31 @@ export function assignmentsServer(o: Options = {}) {
     const limit = Number(q.get('limit') ?? 10)
     const offset = Number(q.get('offset') ?? 0)
     const p = path(req)
+    if (isSearch(req))
+      return (async () => {
+        const body = (await req.clone().json()) as {
+          email?: string
+          email_match?: 'exact' | 'contains'
+          limit?: number
+          offset?: number
+        }
+        if (!body.email)
+          return apiError(422, 'unprocessable', [
+            { field: 'email_match', reason: 'email_required' },
+          ])
+        const term = body.email.trim().toLowerCase()
+        return json(
+          pageOf(
+            users.filter((u) =>
+              body.email_match === 'exact'
+                ? u.email.toLowerCase() === term
+                : u.email.toLowerCase().includes(term)
+            ),
+            body.limit ?? 10,
+            body.offset ?? 0
+          )
+        )
+      })()
     if (p === '/api/v1/users')
       return json(
         pageOf(

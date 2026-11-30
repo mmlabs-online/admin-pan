@@ -2,8 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fakeApi, apiError, json } from '@/test-utils/api'
 import { describe, expect, it, vi } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
+import openapi from '@/api/openapi.json?raw'
+import { clearOnAuthChange } from '@/lib/query-client'
 import { rolesKeys } from '@/features/roles/api/queries'
 import {
+  PICKER_EMAIL_MAX_LENGTH,
   PICKER_GC_TIME_MS,
   SESSIONS_GC_TIME_MS,
   orgPickerQueryOptions,
@@ -136,16 +139,56 @@ describe('users queries', () => {
     ).toBeUndefined()
   })
 
-  it('userPickerQueryOptions: GET /users?email=ann&limit=10&offset=0; no placeholderData; gcTime 5000', async () => {
+  it("userPickerQueryOptions: POST /api/v1/users/search with {email, email_match:'exact', limit:10, offset:0}; no query string; no placeholderData; gcTime 5000", async () => {
     const { client, seen } = fakeApi(() => json(page))
-    const options = userPickerQueryOptions('ann', client)
-    await new QueryClient().fetchQuery(options)
-    expect(seen[0].url).toBe(
-      'https://api.test/api/v1/users?email=ann&limit=10&offset=0'
-    )
+    const options = userPickerQueryOptions('ann@x.io', client)
+    const data = await new QueryClient().fetchQuery(options)
+    expect(seen[0].method).toBe('POST')
+    expect(new URL(seen[0].url).pathname).toBe('/api/v1/users/search')
+    expect(new URL(seen[0].url).search).toBe('')
+    expect(seen[0].url).not.toContain('ann@x.io')
+    expect(seen[0].url).not.toContain('%40')
+    expect(await seen[0].json()).toEqual({
+      email: 'ann@x.io',
+      email_match: 'exact',
+      limit: 10,
+      offset: 0,
+    })
+    expect(data).toEqual(page)
     expect(options.placeholderData).toBeUndefined()
     expect(options.gcTime).toBe(PICKER_GC_TIME_MS)
     expect(PICKER_GC_TIME_MS).toBe(5000)
+  })
+
+  it("usersKeys.picker: memory-only key ['users','picker',{email, email_match:'exact', limit, offset}]; clearOnAuthChange removes it", async () => {
+    expect(usersKeys.picker('ann@x.io')).toEqual([
+      'users',
+      'picker',
+      { email: 'ann@x.io', email_match: 'exact', limit: 10, offset: 0 },
+    ])
+    expect(usersKeys.picker('a').slice(0, 1)).toEqual(usersKeys.all)
+    const { client } = fakeApi(() => json(page))
+    const options = userPickerQueryOptions('ann@x.io', client)
+    const queryClient = new QueryClient()
+    let fire: () => void = () => {}
+    clearOnAuthChange(queryClient, (l) => {
+      fire = l
+      return () => {}
+    })
+    await queryClient.fetchQuery(options)
+    expect(queryClient.getQueryData(options.queryKey)).toEqual(page)
+    fire()
+    expect(queryClient.getQueryData(options.queryKey)).toBeUndefined()
+  })
+
+  it("drift: UserSearch body in openapi.json: email maxLength 254 = PICKER_EMAIL_MAX_LENGTH, email_match enum ['exact','contains']", () => {
+    const props =
+      JSON.parse(openapi).paths['/api/v1/users/search'].post.requestBody
+        .content['application/json'].schema.properties
+    const member = (name: string, key: string) =>
+      props[name].anyOf.find((m: Record<string, unknown>) => key in m)
+    expect(member('email', 'maxLength').maxLength).toBe(PICKER_EMAIL_MAX_LENGTH)
+    expect(member('email_match', 'enum').enum).toEqual(['exact', 'contains'])
   })
 
   it("orgPickerQueryOptions: GET /organizations?q=ac&limit=10&offset=0; key under ['organizations']", async () => {

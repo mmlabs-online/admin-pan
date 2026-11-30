@@ -1,6 +1,59 @@
 {
   "components": {
     "schemas": {
+      "AccessRole": {
+        "properties": {
+          "assignment_id": {
+            "format": "uuid",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the assignment does not expire.",
+            "title": "Expires At"
+          },
+          "org_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for an app-scope assignment.",
+            "title": "Org Id"
+          },
+          "role_id": {
+            "format": "uuid",
+            "title": "Role Id",
+            "type": "string"
+          },
+          "role_key": {
+            "title": "Role Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "role_id",
+          "role_key",
+          "org_id",
+          "expires_at"
+        ],
+        "title": "AccessRole",
+        "type": "object"
+      },
       "AccountList": {
         "description": "A single document, not `Page[T]`: bounded per device (proposed D22).",
         "properties": {
@@ -62,6 +115,32 @@
         ],
         "title": "ActorKind",
         "type": "string"
+      },
+      "AppAccess": {
+        "properties": {
+          "app": {
+            "description": "App key.",
+            "title": "App",
+            "type": "string"
+          },
+          "app_status": {
+            "$ref": "#/components/schemas/AppStatus"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/AccessRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "app",
+          "app_status",
+          "roles"
+        ],
+        "title": "AppAccess",
+        "type": "object"
       },
       "AppCreate": {
         "additionalProperties": false,
@@ -2929,6 +3008,37 @@
         "title": "Page[UserSessionRead]",
         "type": "object"
       },
+      "Page_UserWithAccessRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UserWithAccessRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[UserWithAccessRead]",
+        "type": "object"
+      },
       "PermissionCreate": {
         "additionalProperties": false,
         "description": "`is_admin` absent or null: false, except `<app>:*` and admin-app permissions, which are\nalways stored `true`. `scope` absent or null: the reserved key decides, else `org` on\n`org_mode = required` apps and `app` otherwise (ADR-0015).",
@@ -3796,6 +3906,82 @@
           "status"
         ],
         "title": "UserStatusUpdate",
+        "type": "object"
+      },
+      "UserWithAccessRead": {
+        "description": "`UserRead` plus the active-access summary (`include=access`, USR-34).",
+        "properties": {
+          "access": {
+            "description": "Active role assignments grouped by app key; at most 20 in total.",
+            "items": {
+              "$ref": "#/components/schemas/AppAccess"
+            },
+            "title": "Access",
+            "type": "array"
+          },
+          "access_truncated": {
+            "description": "True when the user has more than 20 active ones.",
+            "title": "Access Truncated",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Verified At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "status",
+          "email_verified_at",
+          "display_name",
+          "created_at",
+          "updated_at",
+          "access",
+          "access_truncated"
+        ],
+        "title": "UserWithAccessRead",
         "type": "object"
       },
       "VerifyEmailRequest": {
@@ -11026,6 +11212,282 @@
           }
         ],
         "summary": "List Users",
+        "tags": [
+          "users"
+        ],
+        "x-permission": "admin:users:read"
+      }
+    },
+    "/api/v1/users/search": {
+      "post": {
+        "description": "Same filters, `include` and pagination as `GET /users`, with the email in the JSON body so it stays out of URLs and access logs. Answers 200 (a read, not 201); read-only, no audit entry.",
+        "operationId": "search_users_api_v1_users_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Body of `POST /users/search`: the `GET /users` filters, kept out of the URL (D43).",
+                "properties": {
+                  "app": {
+                    "anyOf": [
+                      {
+                        "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "App key filter.",
+                    "title": "App"
+                  },
+                  "email": {
+                    "anyOf": [
+                      {
+                        "maxLength": 254,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Email"
+                  },
+                  "email_match": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "exact",
+                          "contains"
+                        ],
+                        "title": "EmailMatch",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "`exact` or `contains` (default). Requires `email`."
+                  },
+                  "include": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "enum": [
+                            "access"
+                          ],
+                          "title": "UserInclude",
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Opt-in extras; only `access`.",
+                    "title": "Include"
+                  },
+                  "limit": {
+                    "default": 20,
+                    "maximum": 100,
+                    "minimum": 1,
+                    "title": "Limit",
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "default": 0,
+                    "minimum": 0,
+                    "title": "Offset",
+                    "type": "integer"
+                  },
+                  "role_id": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Role id filter.",
+                    "title": "Role Id"
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "active",
+                          "disabled"
+                        ],
+                        "title": "UserStatus",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "title": "UserSearch",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Page_UserWithAccessRead_"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Page_UserRead_"
+                    }
+                  ],
+                  "title": "Response Search Users Api V1 Users Search Post"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid Bearer token",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing permission",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "411": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content-Length required (length_required)",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Body larger than 4 KiB (payload_too_large)",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content-Type must be application/json (unsupported_media_type)",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "validation_error (body shape) or unprocessable with reason unknown_app, unknown_role, role_not_in_app or email_required",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Search users (filters in the body)",
         "tags": [
           "users"
         ],

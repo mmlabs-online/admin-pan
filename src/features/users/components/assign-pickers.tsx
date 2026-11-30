@@ -1,18 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { type ApiClient, type components } from '@/api'
+import { isApiError, type ApiClient, type components } from '@/api'
 import { toPlainLabel } from '@/lib/plain-label'
 import { queryView } from '@/lib/query-view'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ForbiddenPanel } from '@/components/forbidden-panel'
-import { orgPickerQueryOptions, userPickerQueryOptions } from '../api/queries'
+import {
+  PICKER_EMAIL_MAX_LENGTH,
+  orgPickerQueryOptions,
+  userPickerQueryOptions,
+} from '../api/queries'
 import { userLabel } from '../data/data'
 import { type User } from '../data/schema'
 import { UserStatusBadge } from './user-status-badge'
 
 type Organization = components['schemas']['OrganizationRead']
+const USER_SEARCH_REJECTED =
+  "This email can't be searched. Enter the full address, up to 254 characters."
 type Results<T> = { items: T[]; total: number }
 
 type PickListProps<T extends { id: string }> = {
@@ -20,6 +26,12 @@ type PickListProps<T extends { id: string }> = {
   /** Plural noun for the empty state. */
   noun: string
   maxLength?: number
+  /** Empty-state text; defaults to `No {noun} match.` */
+  emptyText?: string
+  /** Visible hint, linked to the search input. */
+  hint?: string
+  /** Fixed text for an error that has no Retry (null: generic error). */
+  errorText?: (error: unknown) => string | null
   /** The submitted term (null until a search, cleared when the text changes). */
   term: string | null
   onTerm: (term: string | null) => void
@@ -51,6 +63,9 @@ function PickList<T extends { id: string }>({
   label,
   noun,
   maxLength,
+  emptyText,
+  hint,
+  errorText,
   term,
   onTerm,
   query: q,
@@ -65,6 +80,7 @@ function PickList<T extends { id: string }>({
 }: PickListProps<T>) {
   const inputId = useId()
   const reasonId = useId()
+  const hintId = useId()
   const errorId = useId()
   const [text, setText] = useState('')
   const ownRef = useRef<HTMLInputElement>(null)
@@ -95,7 +111,7 @@ function PickList<T extends { id: string }>({
           value={text}
           aria-invalid={error ? true : undefined}
           aria-describedby={
-            [error && errorId, unavailable && reasonId]
+            [hint && hintId, error && errorId, unavailable && reasonId]
               .filter(Boolean)
               .join(' ') || undefined
           }
@@ -127,6 +143,11 @@ function PickList<T extends { id: string }>({
           Search
         </Button>
       </div>
+      {hint && (
+        <p id={hintId} className='text-sm text-muted-foreground'>
+          {hint}
+        </p>
+      )}
       {unavailable && (
         <p id={reasonId} className='text-sm text-muted-foreground'>
           {unavailable}
@@ -159,6 +180,10 @@ function PickList<T extends { id: string }>({
         !unavailable &&
         (view.status === 'forbidden' ? (
           <ForbiddenPanel variant='inline' copy={view.copy} />
+        ) : view.status === 'error' && errorText?.(q.error) ? (
+          <p role='alert' className='text-sm text-destructive'>
+            {errorText(q.error)}
+          </p>
         ) : view.status === 'error' ? (
           <div role='alert' className='space-y-2 text-sm'>
             <p>Couldn&apos;t search.</p>
@@ -172,7 +197,7 @@ function PickList<T extends { id: string }>({
           </p>
         ) : view.data.items.length === 0 ? (
           <p role='status' className='text-sm text-muted-foreground'>
-            No {noun} match.
+            {emptyText ?? `No ${noun} match.`}
           </p>
         ) : (
           <>
@@ -224,7 +249,7 @@ const describeUser = (u: User) => (
   </>
 )
 
-/** Find one user by email (substring search, 10 results, explicit choice). */
+/** Find one user by exact email (0 or 1 result, explicit choice). */
 export function UserPicker({
   api,
   selected,
@@ -249,6 +274,10 @@ export function UserPicker({
     <PickList
       label='Find a user by email'
       noun='users'
+      maxLength={PICKER_EMAIL_MAX_LENGTH}
+      hint='Enter the full email address.'
+      emptyText='No account with this email.'
+      errorText={(e) => (isApiError(e, 422) ? USER_SEARCH_REJECTED : null)}
       term={term}
       onTerm={setTerm}
       query={query}

@@ -113,6 +113,7 @@ const reportsPending: Requirement = {
 
 export const ACTIONS = {
   'users.view': perm('admin:users:read', 'GET /api/v1/users/{user_id}'),
+  'users.search': perm('admin:users:read', 'POST /api/v1/users/search'),
   'users.setStatus': perm('admin:users:write', 'PATCH /api/v1/users/{user_id}'),
   'users.viewSessions': perm('admin:*', 'GET /api/v1/users/{user_id}/sessions'),
   'users.revokeSession': perm(
