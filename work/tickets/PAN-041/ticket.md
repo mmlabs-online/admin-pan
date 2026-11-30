@@ -7,7 +7,7 @@
 | Areas | api, architecture |
 | Attempts | 1 |
 | Created | 2026-11-30 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/41 |
 
 ## Goal
 Regenerate `src/api/openapi.json` and `schema.d.ts` from current org-admin-api `main` so later tickets use generated types instead of hand-merged fragments.
