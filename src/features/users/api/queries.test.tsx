@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  QueryClient,
+  QueryClientProvider,
+  keepPreviousData,
+} from '@tanstack/react-query'
 import { fakeApi, apiError, json } from '@/test-utils/api'
 import { describe, expect, it, vi } from 'vitest'
 import { renderHook } from 'vitest-browser-react'
@@ -11,6 +15,7 @@ import {
   SESSIONS_GC_TIME_MS,
   orgPickerQueryOptions,
   toUsersListParams,
+  toUsersSearchBody,
   useAssignRoleMutation,
   useRevokeAssignmentMutation,
   userPickerQueryOptions,
@@ -78,24 +83,71 @@ describe('toUsersListParams', () => {
 })
 
 describe('users queries', () => {
-  it('usersListQueryOptions sends limit/offset/email/status and returns the Page', async () => {
+  it('usersListQueryOptions: POST /api/v1/users/search with the JSON body; empty query string; returns the Page', async () => {
     const { client, seen } = fakeApi(() => json(page))
-    const data = await new QueryClient().fetchQuery(
-      usersListQueryOptions(
-        { limit: 10, offset: 20, email: 'a@b.c', status: 'disabled' },
-        client
-      )
-    )
+    const params = {
+      limit: 10,
+      offset: 20,
+      email: 'a@b.c',
+      status: 'disabled' as const,
+    }
+    const options = usersListQueryOptions(params, client)
+    const data = await new QueryClient().fetchQuery(options)
     expect(data).toEqual(page)
     const url = new URL(seen[0].url)
-    expect(seen[0].method).toBe('GET')
-    expect(url.pathname).toBe('/api/v1/users')
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      limit: '10',
-      offset: '20',
+    expect(seen[0].method).toBe('POST')
+    expect(url.pathname).toBe('/api/v1/users/search')
+    expect(url.search).toBe('')
+    expect(seen[0].url).not.toContain('a@b.c')
+    expect(seen[0].url).not.toContain('%40')
+    expect(await seen[0].json()).toEqual({
+      limit: 10,
+      offset: 20,
       email: 'a@b.c',
+      email_match: 'contains',
       status: 'disabled',
     })
+    expect(options.queryKey).toEqual(usersKeys.list(params))
+    expect(options.placeholderData).toBe(keepPreviousData)
+  })
+
+  it('toUsersSearchBody: no email -> no email/email_match keys; status only when set; never null', () => {
+    expect(toUsersSearchBody({ limit: 10, offset: 0 })).toEqual({
+      limit: 10,
+      offset: 0,
+    })
+    expect(
+      toUsersSearchBody({ limit: 10, offset: 0, status: 'active' })
+    ).toEqual({ limit: 10, offset: 0, status: 'active' })
+    const full = toUsersSearchBody({
+      limit: 10,
+      offset: 5,
+      email: 'bob',
+      status: 'disabled',
+    })
+    expect(full).toEqual({
+      limit: 10,
+      offset: 5,
+      email: 'bob',
+      email_match: 'contains',
+      status: 'disabled',
+    })
+    for (const v of Object.values(full)) expect(v).not.toBeNull()
+    for (const v of Object.values(full)) expect(v).not.toBeUndefined()
+  })
+
+  it('drift: toUsersSearchBody keys are UserSearch properties; email_match contains is in the enum', () => {
+    const props =
+      JSON.parse(openapi).paths['/api/v1/users/search'].post.requestBody
+        .content['application/json'].schema.properties
+    const body = toUsersSearchBody({
+      limit: 1,
+      offset: 0,
+      email: 'x',
+      status: 'active',
+    })
+    for (const k of Object.keys(body)) expect(props).toHaveProperty(k)
+    expect(JSON.stringify(props.email_match)).toContain('"contains"')
   })
 
   it('userQueryOptions sends GET /api/v1/users/{id}; a 404 rejects with ApiError 404', async () => {

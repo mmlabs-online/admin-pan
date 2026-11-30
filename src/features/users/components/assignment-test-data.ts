@@ -77,7 +77,7 @@ export const writes = (seen: Request[], method?: string) =>
 export const bodyOf = (req: Request) => req.clone().json() as Promise<unknown>
 
 type Options = {
-  /** Users the email search searches (GET list: substring; POST search: per `email_match`). */
+  /** Users the email search searches (POST search: per `email_match`). */
   users?: User[]
   /** Assignments of ADA; POST and DELETE change this array. */
   assignments?: Assignment[]
@@ -111,36 +111,29 @@ export function assignmentsServer(o: Options = {}) {
         const body = (await req.clone().json()) as {
           email?: string
           email_match?: 'exact' | 'contains'
+          status?: User['status']
           limit?: number
           offset?: number
         }
-        if (!body.email)
+        if (!body.email && body.email_match)
           return apiError(422, 'unprocessable', [
             { field: 'email_match', reason: 'email_required' },
           ])
-        const term = body.email.trim().toLowerCase()
+        const term = (body.email ?? '').trim().toLowerCase()
         return json(
           pageOf(
-            users.filter((u) =>
-              body.email_match === 'exact'
-                ? u.email.toLowerCase() === term
-                : u.email.toLowerCase().includes(term)
+            users.filter(
+              (u) =>
+                (body.email_match === 'exact'
+                  ? u.email.toLowerCase() === term
+                  : u.email.toLowerCase().includes(term)) &&
+                (!body.status || u.status === body.status)
             ),
             body.limit ?? 10,
             body.offset ?? 0
           )
         )
       })()
-    if (p === '/api/v1/users')
-      return json(
-        pageOf(
-          users.filter((u) =>
-            u.email.toLowerCase().includes((q.get('email') ?? '').toLowerCase())
-          ),
-          limit,
-          offset
-        )
-      )
     const mu =
       /^\/api\/v1\/users\/([^/]+)(\/role-assignments)?(?:\/([^/]+))?$/.exec(p)
     if (mu) {

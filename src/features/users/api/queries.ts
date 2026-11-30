@@ -11,6 +11,7 @@ import {
   unwrap,
   type ApiClient,
   type components,
+  type paths,
 } from '@/api'
 import { type MutationSuccessOptions } from '@/lib/mutation-success'
 import { firstReason, isUnknownOutcome } from '@/features/apps/data/errors'
@@ -26,6 +27,10 @@ type ListParams = {
   status?: UserStatus
 }
 
+export type UsersSearchBody = NonNullable<
+  paths['/api/v1/users/search']['post']['requestBody']
+>['content']['application/json']
+
 export const ASSIGNMENTS_PAGE_SIZE = 20
 export const PICKER_PAGE_SIZE = 10
 // `email` max length of POST /users/search (drift-tested against the OpenAPI).
@@ -38,6 +43,8 @@ export const SESSIONS_GC_TIME_MS = 5_000
 
 export const usersKeys = {
   all: ['users'] as const,
+  // The typed email may be in the list key, in memory only (R5): the request
+  // carries it in a POST body, never a URL. Never logged or persisted.
   lists: () => [...usersKeys.all, 'list'] as const,
   list: (p: ListParams) =>
     [
@@ -74,7 +81,7 @@ export const usersKeys = {
 }
 
 /**
- * Table state -> `GET /api/v1/users` params. An empty `email=` is a 422, so it
+ * Table state -> list params (sent as the `POST /api/v1/users/search` body). An empty `email=` is a 422, so it
  * is omitted. `status` is sent only when exactly one value is selected: both
  * or none mean "no filter".
  */
@@ -95,6 +102,21 @@ export function toUsersListParams({
   }
 }
 
+/** List params -> `UserSearch` body: the email stays out of the URL (R5). */
+export function toUsersSearchBody({
+  limit,
+  offset,
+  email,
+  status,
+}: ListParams): UsersSearchBody {
+  return {
+    limit,
+    offset,
+    ...(email ? { email, email_match: 'contains' as const } : {}),
+    ...(status ? { status } : {}),
+  }
+}
+
 // The injected client is a dependency, not cache data (tests only).
 export function usersListQueryOptions(
   params: ListParams,
@@ -103,9 +125,14 @@ export function usersListQueryOptions(
   // eslint-disable-next-line @tanstack/query/exhaustive-deps
   return queryOptions({
     queryKey: usersKeys.list(params),
-    queryFn: async ({ signal }) =>
+    queryFn: async ({
+      signal,
+    }): Promise<components['schemas']['Page_UserRead_']> =>
       unwrap(
-        await api.GET('/api/v1/users', { params: { query: params }, signal })
+        await api.POST('/api/v1/users/search', {
+          body: toUsersSearchBody(params),
+          signal,
+        })
       ),
     placeholderData: keepPreviousData,
   })

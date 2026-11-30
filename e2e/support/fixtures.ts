@@ -24,6 +24,7 @@ export const test = base.extend<Fixtures>({
     async ({ context, page, api }, provide) => {
       const stray: string[] = []
       const errors: string[] = []
+      const urls: string[] = []
       await context.route(
         (url) => url.origin !== LOCAL_ORIGIN && url.origin !== API_ORIGIN,
         (route) => {
@@ -31,6 +32,10 @@ export const test = base.extend<Fixtures>({
           return route.abort()
         }
       )
+      page.on('request', (r) => urls.push(r.url()))
+      page.on('framenavigated', (f) => {
+        if (f === page.mainFrame()) urls.push(f.url())
+      })
       page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
       page.on('console', (m) => {
         // Chromium logs every 4xx response; the tests trigger those on purpose.
@@ -45,6 +50,24 @@ export const test = base.extend<Fixtures>({
         api.unmatched,
         'unmatched or unauthenticated API requests'
       ).toEqual([])
+      const emailLike = (v: string) => {
+        let decoded = v
+        try {
+          decoded = decodeURIComponent(v)
+        } catch {
+          // keep the raw value
+        }
+        return v.includes('@') || decoded.includes('@') || /%40/i.test(v)
+      }
+      const leaks = [
+        ...urls.filter(emailLike),
+        ...api.calls
+          .filter(
+            (c) => emailLike(c.path) || [...c.query.values()].some(emailLike)
+          )
+          .map((c) => `${c.method} ${c.path}`),
+      ]
+      expect(leaks, 'email-like value in a request or page URL').toEqual([])
       expect(stray, 'requests to non-local origins').toEqual([])
       expect(errors, 'page errors').toEqual([])
     },

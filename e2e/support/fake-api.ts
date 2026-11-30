@@ -399,18 +399,71 @@ export async function installFakeApi(context: BrowserContext) {
         roles: ['admin'],
         permissions: ['admin:*'],
       } satisfies MePermissions),
-    'GET /api/v1/users': ({ query }) => {
-      const email = query.get('email')?.toLowerCase()
-      const status = query.get('status')
+    // Like the API: body keys are forbidden beyond UserSearch; the email is in
+    // the body, never a URL (R5).
+    'POST /api/v1/users/search': ({ body }) => {
+      if (typeof body !== 'object' || body === null || Array.isArray(body))
+        return invalid()
+      const b = body as Record<string, unknown>
+      const allowed = [
+        'email',
+        'email_match',
+        'status',
+        'app',
+        'role_id',
+        'include',
+        'limit',
+        'offset',
+      ]
+      const int = (v: unknown, min: number, max = Infinity) =>
+        v === undefined ||
+        (Number.isInteger(v) && (v as number) >= min && (v as number) <= max)
+      if (
+        !Object.keys(b).every((k) => allowed.includes(k)) ||
+        !(
+          b.email === undefined ||
+          (typeof b.email === 'string' &&
+            b.email.length >= 1 &&
+            b.email.length <= 254)
+        ) ||
+        !(
+          b.email_match === undefined ||
+          b.email_match === 'exact' ||
+          b.email_match === 'contains'
+        ) ||
+        !(
+          b.status === undefined ||
+          b.status === 'active' ||
+          b.status === 'disabled'
+        ) ||
+        !int(b.limit, 1, 100) ||
+        !int(b.offset, 0)
+      )
+        return invalid()
+      if (b.email_match !== undefined && b.email === undefined)
+        return json(422, {
+          error: {
+            code: 'unprocessable',
+            message: 'unprocessable',
+            details: [{ field: 'email_match', reason: 'email_required' }],
+          },
+        })
+      const email = (b.email as string | undefined)?.trim().toLowerCase()
       return json(
         200,
         page(
           USERS.filter(
             (u) =>
-              (!email || u.email.toLowerCase().includes(email)) &&
-              (!status || u.status === status)
+              (!email ||
+                (b.email_match === 'exact'
+                  ? u.email.toLowerCase() === email
+                  : u.email.toLowerCase().includes(email))) &&
+              (!b.status || u.status === b.status)
           ),
-          query
+          new URLSearchParams({
+            limit: String(b.limit ?? 20),
+            offset: String(b.offset ?? 0),
+          })
         )
       )
     },
