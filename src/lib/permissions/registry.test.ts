@@ -74,4 +74,21 @@ describe('permission registry', () => {
       })
     }
   })
+
+  it('includes the bug-reports and usage keys from the snapshot', () => {
+    const keys = [
+      'admin:bug-reports:read',
+      'admin:bug-reports:write',
+      'admin:usage:read',
+      'admin:usage:write',
+    ]
+    const inSpec = new Set<string>()
+    for (const ops of Object.values(spec.paths))
+      for (const op of Object.values(ops))
+        if (op['x-permission']) inSpec.add(op['x-permission'])
+    for (const key of keys) {
+      expect(ADMIN_PERMISSIONS as readonly string[]).toContain(key)
+      expect(inSpec.has(key), key).toBe(true)
+    }
+  })
 })

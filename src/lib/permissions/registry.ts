@@ -9,6 +9,8 @@ export const ADMIN_PERMISSIONS = [
   'admin:apps:read',
   'admin:apps:write',
   'admin:audit:read',
+  'admin:bug-reports:read',
+  'admin:bug-reports:write',
   'admin:entitlements:read',
   'admin:entitlements:write',
   'admin:organizations:read',
@@ -16,6 +18,8 @@ export const ADMIN_PERMISSIONS = [
   'admin:roles:assign',
   'admin:roles:manage',
   'admin:stats:read',
+  'admin:usage:read',
+  'admin:usage:write',
   'admin:users:read',
   'admin:users:write',
 ] as const

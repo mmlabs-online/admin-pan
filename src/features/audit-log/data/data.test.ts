@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import raw from '@/api/openapi.json?raw'
 import {
   actionBadgeClass,
   actionOptions,
@@ -62,5 +63,31 @@ describe('entitlement audit entries', () => {
       action: 'entitlement.granted',
       targetType: 'entitlement',
     })
+  })
+})
+
+describe('bug report, release, usage and deployer credential entries', () => {
+  it('bug report, release, usage and deployer credential entries are listed and parse in search', () => {
+    const values = actionOptions.map((o) => o.value)
+    const samples = [
+      ['bug_report.created', 'bug_report'],
+      ['release.deleted', 'release'],
+      ['usage_metric.created', 'usage_metric'],
+      ['deployer_credential.revoked', 'deployer_credential'],
+    ] as const
+    for (const [action, targetType] of samples) {
+      expect(values).toContain(action)
+      expect(auditLogSearchSchema.parse({ action, targetType })).toMatchObject({
+        action,
+        targetType,
+      })
+    }
+    expect(targetLabels.bug_report).toBe('Bug report')
+    const spec = JSON.parse(raw) as {
+      components: { schemas: { AuditAction: { enum: string[] } } }
+    }
+    expect(actionOptions).toHaveLength(
+      spec.components.schemas.AuditAction.enum.length
+    )
   })
 })

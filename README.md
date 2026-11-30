@@ -45,13 +45,11 @@ Then in `.env.local` set `VITE_API_BASE_URL=http://localhost:5173` (an origin on
 **Refreshing API types.** Types are generated from the committed snapshot `src/api/openapi.json` (never hand-edit it or `schema.d.ts`). From an org-admin-api checkout:
 
 ```bash
-APP_ENV=local ADMIN_USERS_API_ENABLED=true ADMIN_RBAC_API_ENABLED=true \
-  uv run --frozen python -c "import json; from app.main import create_app; print(json.dumps(create_app().openapi(), indent=2, sort_keys=True))" \
-  > <admin-pan>/src/api/openapi.json
+uv run --frozen python -m app.cli openapi --output <admin-pan>/src/api/openapi.json   # or: make openapi OUT=...
 pnpm api:types   # commit both files
 ```
 
-Snapshot: org-admin-api main (`c7b86dd`) as of 2026-11-18, generated with `python -m app.cli openapi`.
+Snapshot: org-admin-api main `419735fb069ef33c9733f788eb87351c6a09ac65` (2026-11-30), full document from `app.cli openapi`; regenerate the whole file, never splice fragments.
 
 ## How we work
 
