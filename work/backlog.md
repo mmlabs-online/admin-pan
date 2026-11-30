@@ -60,7 +60,7 @@ Phases: **1. UI with mock data** (PAN-001…008, done) → **2. Foundations** (P
 | PAN-039 | Bulk assign a role to selected users | BACKLOG | P2 | api, ui, ux, auth, security, a11y | 0 | 2026-11-30 |
 | PAN-040 | Filter users by app and role | BACKLOG | P2 | api, ui, a11y | 0 | 2026-11-30 |
 | PAN-041 | Refresh the full OpenAPI snapshot and permission registry | DONE | P1 | api, architecture | 1 | 2026-11-30 |
-| PAN-042 | Users list searches with POST /users/search (no email in the URL) | REVIEW | P2 | api, ui, security | 0 | 2026-11-30 |
+| PAN-042 | Users list searches with POST /users/search (no email in the URL) | DONE | P2 | api, ui, security | 1 | 2026-11-30 |
 | PAN-043 | Revoke an organization invitation | BACKLOG | P2 | api, ui, security, a11y | 0 | 2026-11-30 |
 | PAN-044 | Prevent lost updates with If-Match on organizations, entitlements and role permissions | BACKLOG | P2 | api, ui, security | 0 | 2026-11-30 |
 | PAN-045 | Export the audit log as CSV | BACKLOG | P2 | api, ui, security | 0 | 2026-11-30 |
