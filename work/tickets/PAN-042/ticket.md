@@ -7,7 +7,7 @@
 | Areas | api, ui, security |
 | Attempts | 1 |
 | Created | 2026-11-30 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/42 |
 
 ## Goal
 The Users list search still sends the email in the query string of `GET /users`. Move it to `POST /users/search` with `email_match: "contains"`.
