@@ -74,10 +74,19 @@ function renderUsers(
   )
 }
 
-const lastListUrl = (seen: Request[]) =>
-  listCalls(seen)[listCalls(seen).length - 1]?.url
-const listCalls = (seen: Request[]) =>
-  seen.filter((r) => new URL(r.url).pathname === '/api/v1/users')
+const isListCall = (r: Request) =>
+  r.method === 'POST' && new URL(r.url).pathname === '/api/v1/users/search'
+const listCalls = (seen: Request[]) => seen.filter(isListCall)
+
+// fakeApi that also records the parsed JSON body of each list POST.
+function listServer(respond: (req: Request) => Response | Promise<Response>) {
+  const bodies: Record<string, unknown>[] = []
+  const api = fakeApi(async (req) => {
+    if (isListCall(req)) bodies.push(await req.clone().json())
+    return respond(req)
+  })
+  return { ...api, bodies }
+}
 
 describe('UsersTable', () => {
   it('loading: a never-resolving fetch shows the loading status', async () => {
@@ -166,8 +175,8 @@ describe('UsersTable', () => {
       .not.toBeInTheDocument()
   })
 
-  it('next page requests offset=10 and updates ?page', async () => {
-    const { client, seen } = fakeApi(() => usersPage(USERS, 25))
+  it('next page sends offset 10 in the POST body and updates ?page', async () => {
+    const { client, bodies } = listServer(() => usersPage(USERS, 25))
     const screen = await renderUsers(client)
     await expect
       .element(screen.getByText('alice@example.com', { exact: true }))
@@ -178,55 +187,124 @@ describe('UsersTable', () => {
     await expect
       .element(screen.getByTestId('search'))
       .toHaveTextContent('"page":2')
-    await expect
-      .poll(() =>
-        listCalls(seen).map((r) => new URL(r.url).searchParams.get('offset'))
-      )
-      .toContain('10')
+    await expect.poll(() => bodies.map((b) => b.offset)).toContain(10)
   })
 
-  it('typed email is debounced, trimmed and sent as email=, and resets the page', async () => {
-    const { client, seen } = fakeApi(() => usersPage())
+  it('typed email is debounced, trimmed and sent in the body with email_match contains, and resets the page', async () => {
+    const { client, bodies } = listServer(() => usersPage())
     const screen = await renderUsers(client)
     await expect
       .element(screen.getByText('alice@example.com', { exact: true }))
       .toBeVisible()
     await userEvent.fill(screen.getByPlaceholder('Filter by email...'), ' bob ')
     await expect
-      .poll(() =>
-        listCalls(seen).map((r) => new URL(r.url).searchParams.get('email'))
-      )
-      .toEqual([null, 'bob'])
+      .poll(() => bodies.map((b) => [b.email, b.email_match]))
+      .toEqual([
+        [undefined, undefined],
+        ['bob', 'contains'],
+      ])
   })
 
-  it('typed email never reaches the URL search', async () => {
+  it('no email in any request URL or in the router search (probe email, then status and page change)', async () => {
+    const probe = 'zq-probe@leak.test'
+    const { client, seen, bodies } = listServer(() => usersPage(USERS, 25))
+    const screen = await renderUsers(client)
+    await userEvent.fill(screen.getByPlaceholder('Filter by email...'), probe)
+    await expect.poll(() => bodies.some((b) => b.email === probe)).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: /Status/ }))
+    await userEvent.click(screen.getByRole('option', { name: /Disabled/ }))
+    await expect
+      .poll(() => bodies.some((b) => b.status === 'disabled'))
+      .toBe(true)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Go to next page' })
+    )
+    await expect.poll(() => bodies.some((b) => b.offset === 10)).toBe(true)
+    for (const r of seen) {
+      for (const u of [r.url, decodeURIComponent(r.url)]) {
+        expect(u).not.toContain('zq-probe')
+        expect(u).not.toContain('@')
+        expect(u).not.toContain('%40')
+      }
+    }
+    const search = screen.getByTestId('search').element().textContent ?? ''
+    expect(search).not.toContain('zq-probe')
+    expect(search).not.toContain('email')
+    expect(window.location.href).not.toContain('zq-probe')
+  })
+
+  it('the list never sends GET /api/v1/users', async () => {
     const { client, seen } = fakeApi(() => usersPage())
     const screen = await renderUsers(client)
-    await userEvent.fill(
-      screen.getByPlaceholder('Filter by email...'),
-      'alice@example.com'
-    )
     await expect
-      .poll(() =>
-        listCalls(seen).some((r) => r.url.includes('email=alice%40example.com'))
+      .element(screen.getByText('alice@example.com', { exact: true }))
+      .toBeVisible()
+    await userEvent.fill(screen.getByPlaceholder('Filter by email...'), 'bob')
+    await expect.poll(() => listCalls(seen).length).toBe(2)
+    expect(
+      seen.filter(
+        (r) => r.method === 'GET' && new URL(r.url).pathname === '/api/v1/users'
       )
-      .toBe(true)
-    const search = screen.getByTestId('search').element().textContent ?? ''
-    expect(search).not.toContain('email')
-    expect(search).not.toContain('alice')
+    ).toHaveLength(0)
+    expect(listCalls(seen)).toHaveLength(seen.length)
   })
 
-  it('one status sends status=disabled; both statuses send none', async () => {
-    const { client, seen } = fakeApi(() => usersPage())
+  it('422 email_required shows the fixed error alert, never the server text or details', async () => {
+    const { client } = fakeApi(() =>
+      apiError(422, 'unprocessable', [
+        {
+          field: 'email_match',
+          reason: 'email_required',
+          value: 'zq-probe@leak.test',
+        },
+      ])
+    )
+    const screen = await renderUsers(client)
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent("Couldn't load users.")
+    const text = document.body.textContent ?? ''
+    expect(text).not.toContain('server text')
+    expect(text).not.toContain('zq-probe')
+  })
+
+  it('422 validation_error shows the fixed error alert', async () => {
+    const { client } = fakeApi(() => apiError(422, 'validation_error'))
+    const screen = await renderUsers(client)
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent("Couldn't load users.")
+  })
+
+  it('network failure shows the error alert and Retry recovers', async () => {
+    let fail = true
+    const { client } = fakeApi(() => {
+      if (fail) throw new TypeError('Failed to fetch')
+      return usersPage()
+    })
+    const screen = await renderUsers(client)
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent("Couldn't load users.")
+    fail = false
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await expect
+      .element(screen.getByText('alice@example.com', { exact: true }))
+      .toBeVisible()
+  })
+
+  it('one status sends status disabled in the body; both statuses send none', async () => {
+    const { client, bodies } = listServer(() => usersPage())
     const screen = await renderUsers(client)
     await userEvent.click(screen.getByRole('button', { name: /Status/ }))
     await userEvent.click(screen.getByRole('option', { name: /Disabled/ }))
     await expect
       .element(screen.getByTestId('search'))
       .toHaveTextContent('"status":["disabled"]')
-    await expect.poll(() => lastListUrl(seen)).toContain('status=disabled')
+    await expect.poll(() => bodies[bodies.length - 1]?.status).toBe('disabled')
     await userEvent.click(screen.getByRole('option', { name: /Active/ }))
-    await expect.poll(() => lastListUrl(seen)).not.toContain('status=')
+    await expect.poll(() => bodies.length).toBe(3)
+    expect(bodies[bodies.length - 1]).not.toHaveProperty('status')
   })
 
   it('column headers have no sort buttons', async () => {

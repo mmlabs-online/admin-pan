@@ -31,7 +31,7 @@ type Respond = (path: string) => Response | Promise<Response>
 function setup(respond: Respond) {
   const api = fakeApi((req) => {
     const path = new URL(req.url).pathname
-    return path === '/api/v1/users'
+    return req.method === 'POST' && path === '/api/v1/users/search'
       ? json({ items: [ALICE], total: 1, limit: 10, offset: 0 })
       : respond(path)
   })

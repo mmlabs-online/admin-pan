@@ -79,7 +79,10 @@ export type AuthenticatedRouteId = Extract<
 
 export const ROUTE_PERMISSIONS = {
   '/_authenticated/': perm('admin:stats:read', 'GET /api/v1/stats/dashboard'),
-  '/_authenticated/users/': perm('admin:users:read', 'GET /api/v1/users'),
+  '/_authenticated/users/': perm(
+    'admin:users:read',
+    'POST /api/v1/users/search'
+  ),
   '/_authenticated/organizations/': perm(
     'admin:organizations:read',
     'GET /api/v1/organizations'

@@ -25,3 +25,10 @@ Spec §6: lists use server-side pagination (`limit` ≤ 100) and stay responsive
 - Non-PII free text may live in the URL as `q`: an organization name or slug, an app key or name. Emails and other personal values still may not (R5). `q` is trimmed, 1..100 characters, debounced (300 ms, history `replace`), and never sent empty (the API answers 422).
 - When the API offers `sort`, tables use `manualSorting` with a three-state header cycle (ascending, descending, back to the default). The default sort is omitted from the URL and from the request, and `aria-sort` is set on the `<th>` of sortable columns. Only columns the API can sort by are sortable.
 - Enum filters are single-value selects with an "All" option, sent as plain params; any change resets to page 1.
+
+## Amendment (PAN-042)
+
+- A list filter that can hold an email or other PII is sent in a `POST` search body (`POST /api/v1/users/search`), never as a query parameter. The users list uses POST even with no filter, so there is one code path.
+- This resolves the Consequences follow-up about the email in the API query string (org-admin-api USR-28 shipped the `POST` search).
+- The query key may hold the filter in memory only: no persister, no `meta` echo, cleared on auth change.
+- Test fakes do not serve the old `GET /api/v1/users` list, so a regression fails loudly.

@@ -72,7 +72,8 @@ async function openDialog(
 const patches = (seen: Request[]) => seen.filter((r) => r.method === 'PATCH')
 const lists = (seen: Request[]) =>
   seen.filter(
-    (r) => r.method === 'GET' && new URL(r.url).pathname === '/api/v1/users'
+    (r) =>
+      r.method === 'POST' && new URL(r.url).pathname === '/api/v1/users/search'
   )
 
 describe('UsersStatusDialog', () => {

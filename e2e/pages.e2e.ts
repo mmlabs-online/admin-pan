@@ -119,17 +119,35 @@ test('users: server-side email filter, disable dialog cancels without PATCH', as
   const fragment = 'bob'
   const request = page.waitForRequest(
     (r) =>
-      new URL(r.url()).pathname === '/api/v1/users' &&
-      new URL(r.url()).searchParams.get('email') === fragment
+      r.method() === 'POST' &&
+      new URL(r.url()).pathname === '/api/v1/users/search' &&
+      r.postDataJSON()?.email === fragment &&
+      r.postDataJSON()?.email_match === 'contains'
   )
   await page.getByLabel('Filter by email...').fill(fragment)
   await request
   await expect(page.getByRole('row')).toHaveCount(2)
+  const searches = api.calls.filter(
+    (c) =>
+      c.method === 'POST' &&
+      c.path === '/api/v1/users/search' &&
+      (c.body as { email?: string }).email === fragment
+  )
+  expect(searches).toHaveLength(1)
+  expect(searches[0].body).toEqual({
+    limit: 10,
+    offset: 0,
+    email: fragment,
+    email_match: 'contains',
+  })
   expect(
-    api.calls.filter(
-      (c) => c.path === '/api/v1/users' && c.query.get('email') === fragment
+    api.calls.some(
+      (c) =>
+        c.path.includes(fragment) ||
+        [...c.query.values()].some((v) => v.includes(fragment))
     )
-  ).toHaveLength(1)
+  ).toBe(false)
+  expect(page.url()).not.toContain(fragment)
 
   const trigger = page.getByRole('button', { name: /Open actions for bob@/ })
   await trigger.click()
@@ -443,7 +461,7 @@ test('apps join requests: stoktok tab lists pending, passes axe; reject confirm 
   ).toBe(true)
 })
 
-test('role assignments: ada sheet -> Assign role stoktok:viewer (one POST, exact body, effect note, axe); revoke confirm names ada and the role, Cancel sends no DELETE, Confirm sends one; roles -> stoktok:viewer -> Assignments sheet passes axe; no email in a request URL other than /users?email=', async ({
+test('role assignments: ada sheet -> Assign role stoktok:viewer (one POST, exact body, effect note, axe); revoke confirm names ada and the role, Cancel sends no DELETE, Confirm sends one; roles -> stoktok:viewer -> Assignments sheet passes axe; no email in any request URL', async ({
   page,
   api,
   signIn,
@@ -527,9 +545,8 @@ test('role assignments: ada sheet -> Assign role stoktok:viewer (one POST, exact
   expect(
     api.calls.every(
       (c) =>
-        c.path === '/api/v1/users' ||
-        (!c.path.includes('@') &&
-          ![...c.query.values()].some((v) => v.includes('@')))
+        !c.path.includes('@') &&
+        ![...c.query.values()].some((v) => v.includes('@'))
     )
   ).toBe(true)
 })
