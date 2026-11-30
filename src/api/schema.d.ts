@@ -164,6 +164,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps/{key}/orgs/{org_id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an org's pending invitations for the app (org-members:read app credential)
+         * @description Pending invitations of the app in the org: not accepted, not revoked, not expired at read time (server clock), oldest first. Fields: id, role, created_at, expires_at; never the invitee email, token or inviter. Pending is not a seat guarantee. Shares the rate limits of the member read. Server-to-server only, no CORS, never cached.
+         */
+        get: operations["list_org_invitations_api_v1_apps__key__orgs__org_id__invitations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/orgs/{org_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an org's members for the app (org-members:read app credential)
+         * @description Users holding at least one non-expired org-scoped role of the app in the org, one row per user, ordered by user id. Disabled users are listed without email and display name. `updated_since` is additive only: removals and expiry are not visible through it. Server-to-server only, no CORS; the response is personal data and is never cached.
+         */
+        get: operations["list_org_members_api_v1_apps__key__orgs__org_id__members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apps/{key}/permissions": {
         parameters: {
             query?: never;
@@ -198,6 +238,46 @@ export interface paths {
         head?: never;
         /** Update Permission */
         patch: operations["update_permission_api_v1_apps__key__permissions__permission_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/releases/{environment}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record a release of the app (releases-scoped app credential)
+         * @description Creates the release as `pending` (201), or replaces it while it is `pending`, or, once `deployed`/`failed`, only fills fields that are still empty (200). A differing non-empty field gives 409 `release_not_pending`. Never changes `status`. The body is untrusted CI-reported data: render it as text; it is not verified. Server-to-server only, no CORS.
+         */
+        put: operations["put_release_api_v1_apps__key__releases__environment___version__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/releases/{environment}/{version}/deployment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Report a deploy result (deployer credential)
+         * @description Deploy result from the deployment repo: creates the record from the report (201) or applies `pending|failed -> deployed|failed` and redeploys (200). A retry with the same `deploy_run_url` is a no-op 200; `deployed -> failed` is 409 `release_already_deployed`. `deploy_run_url` is untrusted and only format-checked. Server-to-server only, no CORS.
+         */
+        put: operations["report_deployment_api_v1_apps__key__releases__environment___version__deployment_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/apps/{key}/role-definitions": {
@@ -290,6 +370,26 @@ export interface paths {
         patch: operations["update_role_api_v1_apps__key__roles__role_id__patch"];
         trace?: never;
     };
+    "/api/v1/apps/{key}/roles/{role_id}/assignment-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign one role to up to 100 users
+         * @description Answers 200 with one result per requested user, in request order (`created`, `unchanged` or `failed`), even when every user failed; `batch_id` is the request id (the `X-Request-ID` header and the `request_id` of every audit row of the batch). The whole batch runs in one transaction under one app lock, held until commit and bounded by a 5 s lock wait (409 `changed_concurrently`, nothing written). Each user runs in its own savepoint, so a per-user failure undoes only that user; users are processed in sorted id order. An unexpected error rolls back the whole batch (5xx, nothing written). An active holder is `unchanged` and never gets a new `expires_at`; an expired holder is renewed in place (`created`, same assignment id). A retry gives `unchanged`. Request-level errors write nothing, except the `denied` audit rows of 403 `admin_wildcard_required`.
+         */
+        post: operations["create_assignment_batch_api_v1_apps__key__roles__role_id__assignment_batches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apps/{key}/roles/{role_id}/permissions": {
         parameters: {
             query?: never;
@@ -307,6 +407,233 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps/{key}/usage-metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Usage Metrics
+         * @description Metrics of the app, `key` order; all statuses unless `status` is given.
+         */
+        get: operations["list_usage_metrics_api_v1_apps__key__usage_metrics_get"];
+        put?: never;
+        /** Create Usage Metric */
+        post: operations["create_usage_metric_api_v1_apps__key__usage_metrics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/usage-metrics/{metric_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Usage Metric */
+        get: operations["get_usage_metric_api_v1_apps__key__usage_metrics__metric_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Usage Metric
+         * @description Change name, default limit, period and/or status (`archived` / `active`, reversible). Changes apply to the running period at once. `key` and `unit` are immutable. A request that changes nothing writes nothing.
+         */
+        patch: operations["update_usage_metric_api_v1_apps__key__usage_metrics__metric_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/usage-metrics/{metric_id}/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Usage Limit Overrides
+         * @description Overrides of the metric, oldest first; expired ones show `active: false`.
+         */
+        get: operations["list_usage_limit_overrides_api_v1_apps__key__usage_metrics__metric_id__overrides_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/usage-metrics/{metric_id}/overrides/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Usage Limit Override */
+        get: operations["get_usage_limit_override_api_v1_apps__key__usage_metrics__metric_id__overrides__user_id__get"];
+        /**
+         * Put Usage Limit Override
+         * @description Set or replace the user's override (201 created, 200 replaced or unchanged; an unchanged request writes nothing). `limit` may be below the default, including 0 (blocks the metric). `expires_at` is optional, aware and in the future. Archived metrics and disabled apps are allowed; the user need not be a member. An override replaces the metric default for this user (it is not added to it); an expired override falls back to the default. The reason is stored in the audit entry only.
+         */
+        put: operations["put_usage_limit_override_api_v1_apps__key__usage_metrics__metric_id__overrides__user_id__put"];
+        post?: never;
+        /**
+         * Delete Usage Limit Override
+         * @description Remove the override (the metric default applies again). Needs a JSON body `{reason}`. An override replaces the metric default for this user (it is not added to it); an expired override falls back to the default. The reason is stored in the audit entry only.
+         */
+        delete: operations["delete_usage_limit_override_api_v1_apps__key__usage_metrics__metric_id__overrides__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/usage/consume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Consume usage before an action (usage:write app credential)
+         * @description Atomically charges `amount` if it fits the user's limit, else 409 `usage_limit_exceeded` and nothing is consumed. A retried `idempotency_key` with the same payload returns the first result (200, `replayed: true`, current limit/used); a different payload gives 409 `idempotency_key_reused`. Server-to-server only, no CORS.
+         */
+        post: operations["consume_usage_api_v1_apps__key__usage_consume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/usage/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund a consume after a failed action (usage:write app credential)
+         * @description Credits the whole current charge of the consume, once, within the adjust window; never below zero. A repeat returns the refunded result. Server-to-server only, no CORS.
+         */
+        post: operations["refund_usage_api_v1_apps__key__usage_refund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/usage/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle the actual amount of a consume (usage:write app credential)
+         * @description Replaces the consumed estimate by the actual `amount`, once, within the adjust window. A settle above the estimate is accepted even past the limit. Charged to the period of the original consume. Server-to-server only, no CORS.
+         */
+        post: operations["settle_usage_api_v1_apps__key__usage_settle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/usage/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A user's limits and usage for the app (usage:read or usage:write app credential)
+         * @description Every active metric of the app with the user's limit, used and remaining in the current period; `metric` narrows it to one. No email or name. Server-to-server only, no CORS; never cached.
+         */
+        get: operations["read_usage_api_v1_apps__key__usage_users__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/user-usage/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get User Usage
+         * @description Current period per metric (all statuses, `key` order): effective limit, used, remaining, and the user's override (`active: false` once expired). Non-members get 200 with `member: false`.
+         */
+        get: operations["get_user_usage_api_v1_apps__key__user_usage__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/user-usage/{user_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List User Usage Events
+         * @description Usage ledger, newest first. Events are kept 90 days (OQ69, purge ADM-045); `idempotency_key` is never returned. `from` (inclusive) and `to` (exclusive) filter `created_at`.
+         */
+        get: operations["list_user_usage_events_api_v1_apps__key__user_usage__user_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{key}/user-usage/{user_id}/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List User Usage Periods
+         * @description Per-period totals, newest first. `used` is the period total; the limit that applied then is not stored. `from` (inclusive) and `to` (exclusive) filter `period_start`.
+         */
+        get: operations["list_user_usage_periods_api_v1_apps__key__user_usage__user_id__periods_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -316,6 +643,40 @@ export interface paths {
         };
         /** List Audit Logs */
         get: operations["list_audit_logs_api_v1_audit_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Audit Logs */
+        get: operations["export_audit_logs_api_v1_audit_logs_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-logs/{audit_log_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Audit Log */
+        get: operations["get_audit_log_api_v1_audit_logs__audit_log_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -365,6 +726,49 @@ export interface paths {
          *     app's pending queue is at its cap (`join_available` does not reflect this).
          */
         post: operations["join_app_api_v1_auth_apps__key__join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/bug-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Bug Report
+         * @description A signed-in, verified member of the calling app files a text report; the reporter and the
+         *     app come from the session and `X-MM-App`, never from the body.
+         */
+        post: operations["create_bug_report_api_v1_auth_bug_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/bug-reports/{report_id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Bug Report Attachment
+         * @description The reporter adds one image (PNG, JPEG, WebP or GIF, at most 5 MB, at most 5 per report)
+         *     to their open report within the upload window. The body is the raw file; `Content-Length` is
+         *     required and the type is checked by content, not by header.
+         */
+        post: operations["upload_bug_report_attachment_api_v1_auth_bug_reports__report_id__attachments_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -482,6 +886,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/orgs/{org_id}/members/{user_id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Member
+         * @description The caller (`account_id`) needs `<app>:org:remove-member` in this org. Deletes the target's
+         *     org roles of the calling app in that org; the account and all other roles stay.
+         */
+        post: operations["remove_member_api_v1_auth_orgs__org_id__members__user_id__remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/password/forgot": {
         parameters: {
             query?: never;
@@ -528,6 +953,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Display Name
+         * @description The signed-in, verified account sets (or, with `null`, clears) its own display name.
+         *     The name is untrusted text: render it as text and key on `sub`, never on the name.
+         */
+        post: operations["set_display_name_api_v1_auth_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/signup": {
         parameters: {
             query?: never;
@@ -564,6 +1010,9 @@ export interface paths {
         /**
          * Token
          * @description Cookie class (R3 class 2): `__Host-mm_device` + Origin + `X-MM-App`; per-app JWT (D7).
+         *
+         *     A staff holder of the app's super-admin role may get an org token for a non-member org of
+         *     the app (USR-39, ADR-0030 §7): short lifetime, `org_access`, one audit row.
          */
         post: operations["token_api_v1_auth_token_post"];
         delete?: never;
@@ -611,6 +1060,105 @@ export interface paths {
          */
         post: operations["resend_verification_api_v1_auth_verify_email_resend_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bug-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Bug Reports
+         * @description Reports of every app, newest first. Contains the reporter's email (PII); the response is `no-store` and reads are not audited.
+         */
+        get: operations["list_bug_reports_api_v1_bug_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bug-reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Bug Report
+         * @description Contains the reporter's email (PII); the response is `no-store` and reads are not audited.
+         */
+        get: operations["get_bug_report_api_v1_bug_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Bug Report
+         * @description Mark done (records the caller as handler), reopen (clears handler and `handled_at`, keeps the note) and/or edit the note. An absent field is unchanged; `resolution_note: null` clears it. A request that changes nothing writes nothing.
+         */
+        patch: operations["update_bug_report_api_v1_bug_reports__report_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/bug-reports/{report_id}/attachments/{attachment_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Bug Report Attachment
+         * @description The image bytes, proxied from storage with fixed safe headers (`nosniff`, CSP `sandbox`, `Content-Disposition: attachment`); not audited. Show it through `blob:` in an `<img>` only. 404 `attachment_unavailable` when the file is gone.
+         */
+        get: operations["download_bug_report_attachment_api_v1_bug_reports__report_id__attachments__attachment_id__content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deployer-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Credentials */
+        get: operations["list_credentials_api_v1_deployer_credentials_get"];
+        put?: never;
+        /** Issue Credential */
+        post: operations["issue_credential_api_v1_deployer_credentials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deployer-credentials/{credential_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Credential */
+        delete: operations["revoke_credential_api_v1_deployer_credentials__credential_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -695,7 +1243,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get Entitlement */
+        get: operations["get_entitlement_api_v1_organizations__org_id__entitlements__entitlement_id__get"];
         put?: never;
         post?: never;
         /** Revoke Entitlement */
@@ -726,6 +1275,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{org_id}/invitations/{invitation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Org Invitation */
+        delete: operations["revoke_org_invitation_api_v1_organizations__org_id__invitations__invitation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{org_id}/members": {
         parameters: {
             query?: never;
@@ -741,6 +1307,67 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Releases
+         * @description Releases of every app, newest first (no `images`/`changes` bodies).
+         */
+        get: operations["list_releases_api_v1_releases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/releases/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live Releases
+         * @description The live release per app and environment: among `deployed` records, the one with the latest `deployed_at` (a redeploy or rollback overwrites it; ties go to the greatest id). Ordered by app key, then environment. An unknown app gives an empty page.
+         */
+        get: operations["live_releases_api_v1_releases_live_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/releases/{release_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Release */
+        get: operations["get_release_api_v1_releases__release_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Release
+         * @description Delete a wrong record (audited, ids only). A retried CI write may recreate it.
+         */
+        delete: operations["delete_release_api_v1_releases__release_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -827,8 +1454,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update User Status */
-        patch: operations["update_user_status_api_v1_users__user_id__patch"];
+        /**
+         * Update User
+         * @description Set status and/or display name (`display_name: null` clears it).
+         */
+        patch: operations["update_user_api_v1_users__user_id__patch"];
         trace?: never;
     };
     "/api/v1/users/{user_id}/role-assignments": {
@@ -1107,6 +1737,48 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** AppOrgInvitationRead */
+        AppOrgInvitationRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Role */
+            role: string;
+        };
+        /** AppOrgMemberRead */
+        AppOrgMemberRead: {
+            /** Display Name */
+            display_name: string | null;
+            /** Email */
+            email: string | null;
+            /** Email Verified */
+            email_verified: boolean;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            /** Org Roles */
+            org_roles: string[];
+            status: components["schemas"]["UserStatus"];
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** AppRead */
         AppRead: {
             /**
@@ -1185,6 +1857,44 @@ export interface components {
              */
             super_admin_role_id?: string | null;
         };
+        /** AssignmentBatchError */
+        AssignmentBatchError: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /**
+         * AssignmentBatchItem
+         * @description Every key is always present (null when not applicable).
+         */
+        AssignmentBatchItem: {
+            /** Assignment Id */
+            assignment_id: string | null;
+            error: components["schemas"]["AssignmentBatchError"] | null;
+            /** Expires At */
+            expires_at: string | null;
+            status: components["schemas"]["BatchItemStatus"];
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** AssignmentBatchRead */
+        AssignmentBatchRead: {
+            /**
+             * Batch Id
+             * Format: uuid
+             * @description The request id; also on every audit row of the batch.
+             */
+            batch_id: string;
+            /**
+             * Results
+             * @description One result per user, request order.
+             */
+            results: components["schemas"]["AssignmentBatchItem"][];
+        };
         /**
          * AssignmentCreate
          * @description Assign a role at app scope (`org_id` null) or in one organization; `granted_by` is never
@@ -1224,18 +1934,28 @@ export interface components {
             /** Org Id */
             org_id: string | null;
             /**
+             * Org Name
+             * @description Name of the org scope, current value; null for an app-scope assignment.
+             */
+            org_name: string | null;
+            /**
              * Role Id
              * Format: uuid
              */
             role_id: string;
             /** Role Key */
             role_key: string;
+            /**
+             * Role Name
+             * @description Role display name, current value.
+             */
+            role_name: string;
         };
         /**
          * AuditAction
          * @enum {string}
          */
-        AuditAction: "organization.created" | "organization.updated" | "organization.deleted" | "organization.invitation_created" | "organization.invitation_accepted" | "organization.invitation_revoked" | "user.created" | "user.disabled" | "user.enabled" | "user.session_revoked" | "user.sessions_revoked" | "app.created" | "app.updated" | "app.deleted" | "app.registered" | "app.admin_origins_set" | "app.joined" | "app.join_requested" | "app.join_request_approved" | "app.join_request_rejected" | "app.join_request_cancelled" | "app_credential.issued" | "app_credential.revoked" | "app.manifest_synced" | "entitlement.granted" | "entitlement.updated" | "entitlement.revoked" | "permission.created" | "permission.updated" | "permission.deleted" | "role.created" | "role.updated" | "role.deleted" | "role.permissions_replaced" | "role_assignment.granted" | "role_assignment.revoked" | "email_retention.purged" | "join_request_retention.purged" | "audit_log.purged" | "auth.login_succeeded" | "auth.login_failed" | "auth.logged_out" | "auth.logged_out_all" | "device_session.reuse_revoked" | "auth.password_reset_completed" | "auth.email_verified";
+        AuditAction: "organization.created" | "organization.updated" | "organization.deleted" | "organization.members_read" | "organization.invitations_read" | "organization.invitation_created" | "organization.invitation_accepted" | "organization.invitation_revoked" | "organization.member_removed" | "user.created" | "user.disabled" | "user.enabled" | "user.display_name_changed" | "user.session_revoked" | "user.sessions_revoked" | "app.created" | "app.updated" | "app.deleted" | "app.registered" | "app.admin_origins_set" | "app.joined" | "app.join_requested" | "app.join_request_approved" | "app.join_request_rejected" | "app.join_request_cancelled" | "app_credential.issued" | "app_credential.revoked" | "deployer_credential.issued" | "deployer_credential.revoked" | "app.manifest_synced" | "entitlement.granted" | "entitlement.updated" | "entitlement.revoked" | "permission.created" | "permission.updated" | "permission.deleted" | "role.created" | "role.updated" | "role.deleted" | "role.permissions_replaced" | "role_assignment.granted" | "role_assignment.revoked" | "email_retention.purged" | "join_request_retention.purged" | "usage_events.purged" | "audit_log.purged" | "audit_log.exported" | "auth.login_succeeded" | "auth.login_failed" | "auth.logged_out" | "auth.logged_out_all" | "device_session.reuse_revoked" | "auth.password_reset_completed" | "bug_report.created" | "bug_report.attachment_added" | "bug_report.marked_done" | "bug_report.reopened" | "bug_report.note_updated" | "auth.email_verified" | "release.deleted" | "release.created" | "release.updated" | "release.deployment_reported" | "usage_metric.created" | "usage_metric.updated" | "usage_metric.archived" | "usage_metric.restored" | "usage_limit_override.set" | "usage_limit_override.updated" | "usage_limit_override.removed" | "usage.read" | "usage.consumed" | "token.super_admin_org_issued" | "usage.settled" | "usage.refunded";
         /** AuditLogRead */
         AuditLogRead: {
             /** Action */
@@ -1285,7 +2005,7 @@ export interface components {
          * AuditTarget
          * @enum {string}
          */
-        AuditTarget: "organization" | "user" | "app" | "permission" | "role" | "role_assignment" | "device_session" | "invitation" | "app_credential" | "join_request" | "entitlement";
+        AuditTarget: "organization" | "user" | "app" | "permission" | "role" | "role_assignment" | "device_session" | "invitation" | "app_credential" | "deployer_credential" | "join_request" | "entitlement" | "bug_report" | "release" | "usage_metric" | "usage_limit_override";
         /**
          * AuthOrgCreate
          * @description End-user org creation (`POST /api/v1/auth/orgs`).
@@ -1330,6 +2050,231 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * BatchItemStatus
+         * @enum {string}
+         */
+        BatchItemStatus: "created" | "unchanged" | "failed";
+        /**
+         * BugReportAttachmentRead
+         * @description An attached image. No Drive id and no filename: files are fetched only through
+         *     `GET /api/v1/bug-reports/{id}/attachments/{attachment_id}/content`.
+         */
+        BugReportAttachmentRead: {
+            content_type: components["schemas"]["ImageType"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /**
+         * BugReportCreate
+         * @description The app comes from `X-MM-App`, never from the body; unknown fields are refused.
+         */
+        BugReportCreate: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** App Version */
+            app_version?: string | null;
+            /** Description */
+            description: string;
+            /** Org Id */
+            org_id?: string | null;
+            /** Page Url */
+            page_url?: string | null;
+            /** User Agent */
+            user_agent?: string | null;
+        };
+        /** BugReportCreated */
+        BugReportCreated: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["BugReportStatus"];
+        };
+        /**
+         * BugReportHandler
+         * @description The staff account that marked the report done (no email).
+         */
+        BugReportHandler: {
+            /**
+             * Display Name
+             * @description Untrusted plain text supplied by the reporter's app (or staff), returned verbatim. It may contain HTML metacharacters (< > & " ') and invisible or bidi characters. Render it as text, never as HTML.
+             */
+            display_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** BugReportListItem */
+        BugReportListItem: {
+            /** App Key */
+            app_key: string;
+            /**
+             * App Version
+             * @description Untrusted plain text supplied by the reporter's app (or staff), returned verbatim. It may contain HTML metacharacters (< > & " ') and invisible or bidi characters. Render it as text, never as HTML.
+             */
+            app_version: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Description Preview
+             * @description First 200 characters. Untrusted plain text supplied by the reporter's app (or staff), returned verbatim. It may contain HTML metacharacters (< > & " ') and invisible or bidi characters. Render it as text, never as HTML.
+             */
+            description_preview: string;
+            /** Handled At */
+            handled_at: string | null;
+            /** @description Null when open, or when the handler account was deleted. */
+            handler: components["schemas"]["BugReportHandler"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Org Id */
+            org_id: string | null;
+            /** @description Release summary, linked at submit; null for `none` or a deleted release. */
+            release: components["schemas"]["ReleaseSummary"] | null;
+            /** @description How `release` was linked at submit: `reported` = the app's version equals a release version of that app; `inferred` = no or unknown version, the production release live at submit time; `none` = no link. `reported`/`inferred` with `release: null` means the linked release was deleted. Clients should tolerate unknown values. */
+            release_match: components["schemas"]["BugReportReleaseMatch"];
+            reporter: components["schemas"]["BugReportReporter"];
+            status: components["schemas"]["BugReportStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** BugReportRead */
+        BugReportRead: {
+            /** App Key */
+            app_key: string;
+            /**
+             * App Version
+             * @description Untrusted plain text supplied by the reporter's app (or staff), returned verbatim. It may contain HTML metacharacters (< > & " ') and invisible or bidi characters. Render it as text, never as HTML.
+             */
+            app_version: string | null;
+            /**
+             * Attachments
+             * @description Images of the report, oldest first.
+             */
+            attachments?: components["schemas"]["BugReportAttachmentRead"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Description
+             * @description Untrusted plain text supplied by the reporter's app (or staff), returned verbatim. It may contain HTML metacharacters (< > & " ') and invisible or bidi characters. Render it as text, never as HTML.
+             */
+            description: string;
+            /** Handled At */
+            handled_at: string | null;
+            /** @description Null when open, or when the handler account was deleted. */
+            handler: components["schemas"]["BugReportHandler"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Org Id */
+            org_id: string | null;
+            /**
+             * Page Url
+             * @description Untrusted plain text supplied by the reporter's app (or staff), returned verbatim. It may contain HTML metacharacters (< > & " ') and invisible or bidi characters. Render it as text, never as HTML. http(s) only (enforced at submit); re-check the scheme before rendering it as a link.
+             */
+            page_url: string | null;
+            /** @description Release summary, linked at submit; null for `none` or a deleted release. */
+            release: components["schemas"]["ReleaseSummary"] | null;
+            /** @description How `release` was linked at submit: `reported` = the app's version equals a release version of that app; `inferred` = no or unknown version, the production release live at submit time; `none` = no link. `reported`/`inferred` with `release: null` means the linked release was deleted. Clients should tolerate unknown values. */
+            release_match: components["schemas"]["BugReportReleaseMatch"];
+            reporter: components["schemas"]["BugReportReporter"];
+            /**
+             * Resolution Note
+             * @description Staff only. Untrusted plain text supplied by the reporter's app (or staff), returned verbatim. It may contain HTML metacharacters (< > & " ') and invisible or bidi characters. Render it as text, never as HTML.
+             */
+            resolution_note: string | null;
+            status: components["schemas"]["BugReportStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * User Agent
+             * @description Untrusted plain text supplied by the reporter's app (or staff), returned verbatim. It may contain HTML metacharacters (< > & " ') and invisible or bidi characters. Render it as text, never as HTML.
+             */
+            user_agent: string | null;
+        };
+        /**
+         * BugReportReleaseMatch
+         * @enum {string}
+         */
+        BugReportReleaseMatch: "reported" | "inferred" | "none";
+        /**
+         * BugReportReporter
+         * @description The reporter's account. `email` is PII.
+         */
+        BugReportReporter: {
+            /**
+             * Display Name
+             * @description Untrusted plain text supplied by the reporter's app (or staff), returned verbatim. It may contain HTML metacharacters (< > & " ') and invisible or bidi characters. Render it as text, never as HTML.
+             */
+            display_name: string | null;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * BugReportStatus
+         * @enum {string}
+         */
+        BugReportStatus: "open" | "done";
+        /**
+         * BugReportUpdate
+         * @description Absent field: unchanged. `resolution_note: null` clears the note; a blank note is 422.
+         */
+        BugReportUpdate: {
+            /**
+             * Resolution Note
+             * @description Staff only. Untrusted plain text supplied by the reporter's app (or staff), returned verbatim. It may contain HTML metacharacters (< > & " ') and invisible or bidi characters. Render it as text, never as HTML.
+             */
+            resolution_note?: string | null;
+            status?: components["schemas"]["BugReportStatus"] | null;
+        };
+        /**
+         * ChangeRisk
+         * @enum {string}
+         */
+        ChangeRisk: "low" | "medium" | "high";
         /** DashboardStats */
         DashboardStats: {
             apps: components["schemas"]["AppStats"];
@@ -1345,6 +2290,75 @@ export interface components {
             sign_ups: components["schemas"]["SignUps"];
             users: components["schemas"]["UserStats"];
         };
+        /** DeployerCredentialIssued */
+        DeployerCredentialIssued: {
+            /** Active */
+            active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Credential */
+            credential: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key Id */
+            key_id: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
+        /**
+         * DeployerCredentialRead
+         * @description Metadata only: never the secret, never the hash.
+         */
+        DeployerCredentialRead: {
+            /** Active */
+            active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key Id */
+            key_id: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
+        /**
+         * DisplayNameSet
+         * @description Self-service body: both fields required; `display_name: null` clears the name.
+         */
+        DisplayNameSet: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Display Name */
+            display_name: string | null;
+        };
+        /**
+         * EmailMatch
+         * @enum {string}
+         */
+        EmailMatch: "exact" | "contains";
         /** EntitlementCreate */
         EntitlementCreate: {
             /** App Key */
@@ -1417,7 +2431,7 @@ export interface components {
         ErrorBody: {
             /**
              * Code
-             * @description Machine-readable code, e.g. validation_error, unprocessable, not_found, conflict, unauthorized, permission_denied, rate_limited.
+             * @description Machine-readable code, e.g. validation_error, unprocessable, not_found, conflict, unauthorized, permission_denied, precondition_failed, length_required, payload_too_large, unsupported_media_type, rate_limited, service_unavailable, internal_error.
              */
             code: string;
             /**
@@ -1445,6 +2459,11 @@ export interface components {
             /** Turnstile Token */
             turnstile_token: string;
         };
+        /**
+         * ImageType
+         * @enum {string}
+         */
+        ImageType: "image/png" | "image/jpeg" | "image/webp" | "image/gif";
         /** InvitationAccept */
         InvitationAccept: {
             /**
@@ -1790,6 +2809,12 @@ export interface components {
         /** MyOrgRead */
         MyOrgRead: {
             /**
+             * Access
+             * @description member: the caller holds roles in the org; super_admin: listed through the app's super-admin role (ADR-0030), roles is empty; tolerate unknown values
+             * @enum {string}
+             */
+            access: "member" | "super_admin";
+            /**
              * Id
              * Format: uuid
              */
@@ -1892,6 +2917,17 @@ export interface components {
             user_status: components["schemas"]["UserStatus"];
         };
         /**
+         * OrgMemberRemove
+         * @description `POST /auth/orgs/{org_id}/members/{user_id}/remove`: `account_id` is the caller's.
+         */
+        OrgMemberRemove: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+        };
+        /**
          * OrgMode
          * @enum {string}
          */
@@ -1969,6 +3005,28 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[AppOrgInvitationRead] */
+        Page_AppOrgInvitationRead_: {
+            /** Items */
+            items: components["schemas"]["AppOrgInvitationRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[AppOrgMemberRead] */
+        Page_AppOrgMemberRead_: {
+            /** Items */
+            items: components["schemas"]["AppOrgMemberRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** Page[AppRead] */
         Page_AppRead_: {
             /** Items */
@@ -1995,6 +3053,28 @@ export interface components {
         Page_AuditLogRead_: {
             /** Items */
             items: components["schemas"]["AuditLogRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[BugReportListItem] */
+        Page_BugReportListItem_: {
+            /** Items */
+            items: components["schemas"]["BugReportListItem"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[DeployerCredentialRead] */
+        Page_DeployerCredentialRead_: {
+            /** Items */
+            items: components["schemas"]["DeployerCredentialRead"][];
             /** Limit */
             limit: number;
             /** Offset */
@@ -2079,6 +3159,17 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[ReleaseSummary] */
+        Page_ReleaseSummary_: {
+            /** Items */
+            items: components["schemas"]["ReleaseSummary"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** Page[RoleDefinitionRead] */
         Page_RoleDefinitionRead_: {
             /** Items */
@@ -2094,6 +3185,50 @@ export interface components {
         Page_RoleHolderRead_: {
             /** Items */
             items: components["schemas"]["RoleHolderRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[UsageEventRead] */
+        Page_UsageEventRead_: {
+            /** Items */
+            items: components["schemas"]["UsageEventRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[UsageLimitOverrideRead] */
+        Page_UsageLimitOverrideRead_: {
+            /** Items */
+            items: components["schemas"]["UsageLimitOverrideRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[UsageMetricRead] */
+        Page_UsageMetricRead_: {
+            /** Items */
+            items: components["schemas"]["UsageMetricRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[UsagePeriodTotalRead] */
+        Page_UsagePeriodTotalRead_: {
+            /** Items */
+            items: components["schemas"]["UsagePeriodTotalRead"][];
             /** Limit */
             limit: number;
             /** Offset */
@@ -2180,6 +3315,161 @@ export interface components {
             is_admin?: boolean | null;
             scope?: components["schemas"]["PermissionScope"] | null;
         };
+        /** ReleaseBugReportCounts */
+        ReleaseBugReportCounts: {
+            /** Done */
+            done: number;
+            /** Open */
+            open: number;
+        };
+        /** ReleaseChange */
+        ReleaseChange: {
+            /**
+             * Pr Url
+             * @description Untrusted CI-reported URL; not verified.
+             */
+            pr_url: string;
+            risk?: components["schemas"]["ChangeRisk"] | null;
+            /** Ticket Id */
+            ticket_id?: string | null;
+            /**
+             * Title
+             * @description Untrusted plain text (a PR title) supplied by CI, returned verbatim. Render it as text, never as HTML.
+             */
+            title: string;
+        };
+        /**
+         * ReleaseCreatedVia
+         * @enum {string}
+         */
+        ReleaseCreatedVia: "app" | "deployer";
+        /** ReleaseDetail */
+        ReleaseDetail: {
+            /** App Key */
+            app_key: string;
+            /** Changes */
+            changes: components["schemas"]["ReleaseChange"][];
+            /** Changes Count */
+            changes_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_via: components["schemas"]["ReleaseCreatedVia"];
+            /** Deploy Run Url */
+            deploy_run_url: string | null;
+            /**
+             * Deployed At
+             * @description Latest deploy of this version; overwritten on redeploy or rollback; null unless `status = deployed`.
+             */
+            deployed_at: string | null;
+            /**
+             * Deployment Pr
+             * @description Deployment PR URL; null for a record created from a deploy report.
+             */
+            deployment_pr: string | null;
+            environment: components["schemas"]["ReleaseEnvironment"];
+            /**
+             * Git Sha
+             * @description Full commit sha; null for a record created from a deploy report.
+             */
+            git_sha: string | null;
+            /**
+             * Has Migrations
+             * @description Null means unknown: null for a record created from a deploy report.
+             */
+            has_migrations: boolean | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Images */
+            images: components["schemas"]["ReleaseImage"][];
+            status: components["schemas"]["ReleaseStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: string;
+        };
+        /**
+         * ReleaseEnvironment
+         * @enum {string}
+         */
+        ReleaseEnvironment: "production" | "staging";
+        /** ReleaseImage */
+        ReleaseImage: {
+            /**
+             * Digest
+             * @description Image digest, "sha256:<64 hex>".
+             */
+            digest: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ReleaseSort
+         * @enum {string}
+         */
+        ReleaseSort: "created_at" | "deployed_at";
+        /**
+         * ReleaseStatus
+         * @enum {string}
+         */
+        ReleaseStatus: "pending" | "deployed" | "failed";
+        /** ReleaseSummary */
+        ReleaseSummary: {
+            /** App Key */
+            app_key: string;
+            /** Changes Count */
+            changes_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_via: components["schemas"]["ReleaseCreatedVia"];
+            /** Deploy Run Url */
+            deploy_run_url: string | null;
+            /**
+             * Deployed At
+             * @description Latest deploy of this version; overwritten on redeploy or rollback; null unless `status = deployed`.
+             */
+            deployed_at: string | null;
+            /**
+             * Deployment Pr
+             * @description Deployment PR URL; null for a record created from a deploy report.
+             */
+            deployment_pr: string | null;
+            environment: components["schemas"]["ReleaseEnvironment"];
+            /**
+             * Git Sha
+             * @description Full commit sha; null for a record created from a deploy report.
+             */
+            git_sha: string | null;
+            /**
+             * Has Migrations
+             * @description Null means unknown: null for a record created from a deploy report.
+             */
+            has_migrations: boolean | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["ReleaseStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: string;
+        };
         /** ResendVerificationRequest */
         ResendVerificationRequest: {
             /**
@@ -2237,6 +3527,11 @@ export interface components {
             /** App */
             app: string;
             /**
+             * Assignment Count
+             * @description Number of role_assignments rows for this role, including expired and org-scoped ones: the rows that block DELETE. 0 means DELETE will not fail with `role_has_assignments`. A snapshot: a concurrent grant can still produce 409. Does not move `updated_at`/ETag.
+             */
+            assignment_count: number;
+            /**
              * Created At
              * Format: date-time
              */
@@ -2251,6 +3546,16 @@ export interface components {
              * @description This role is the app's default role (apps.default_role_id).
              */
             is_default: boolean;
+            /**
+             * Is Org Owner
+             * @description This role is the app's org owner role (apps.org_owner_role_id).
+             */
+            is_org_owner: boolean;
+            /**
+             * Is Super Admin
+             * @description This role is the app's designated super-admin role (apps.super_admin_role_id).
+             */
+            is_super_admin: boolean;
             /** Is System */
             is_system: boolean;
             /** Key */
@@ -2261,13 +3566,13 @@ export interface components {
             permissions: string[];
             /**
              * Privileged
-             * @description App is `admin`, or the role holds a permission with is_admin. Granting or revoking it needs admin:* (ADR-0008 G4). UI hint; the server enforces on every write.
+             * @description App is `admin`, the role holds a permission with is_admin, or it is the app's designated super-admin role. Granting or revoking it needs admin:* (ADR-0008 G4, ADR-0030). UI hint; the server enforces on every write.
              */
             privileged: boolean;
             /**
              * Updated At
              * Format: date-time
-             * @description Last change to the role row (e.g. name); permission changes do not bump it.
+             * @description Last change to the role row, including its permission set (USR-24). ETag source: `version_etag(updated_at)`.
              */
             updated_at: string;
         };
@@ -2305,12 +3610,22 @@ export interface components {
             /** Org Id */
             org_id: string | null;
             /**
+             * Org Name
+             * @description Name of the org scope, current value; null for an app-scope assignment.
+             */
+            org_name: string | null;
+            /**
              * Role Id
              * Format: uuid
              */
             role_id: string;
             /** Role Key */
             role_key: string;
+            /**
+             * Role Name
+             * @description Role display name, current value.
+             */
+            role_name: string;
             /**
              * User Id
              * Format: uuid
@@ -2342,6 +3657,12 @@ export interface components {
             name: string;
             /** Permissions */
             permissions: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             * @description Last change to the role row, including its permission set (USR-24).
+             */
+            updated_at: string;
         };
         /**
          * RoleUpdate
@@ -2407,6 +3728,118 @@ export interface components {
              */
             id: string;
         };
+        /** StaffMetricOverride */
+        StaffMetricOverride: {
+            /** Active */
+            active: boolean;
+            /** Expires At */
+            expires_at: string | null;
+            /** Limit */
+            limit: number;
+        };
+        /** StaffMetricUsage */
+        StaffMetricUsage: {
+            /** Display Name */
+            display_name: string;
+            /** Limit */
+            limit: number;
+            /** Metric */
+            metric: string;
+            override: components["schemas"]["StaffMetricOverride"] | null;
+            /** Period */
+            period: string;
+            /**
+             * Period End
+             * Format: date-time
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date-time
+             */
+            period_start: string;
+            /** Remaining */
+            remaining: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "archived";
+            /** Unit */
+            unit: string;
+            /** Used */
+            used: number;
+        };
+        /**
+         * StaffReleaseDetail
+         * @description Staff read only: the machine routes return `ReleaseDetail` without bug-report data.
+         */
+        StaffReleaseDetail: {
+            /** App Key */
+            app_key: string;
+            /** @description Reports linked to this release (reported and inferred), by status. */
+            bug_reports: components["schemas"]["ReleaseBugReportCounts"];
+            /** Changes */
+            changes: components["schemas"]["ReleaseChange"][];
+            /** Changes Count */
+            changes_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_via: components["schemas"]["ReleaseCreatedVia"];
+            /** Deploy Run Url */
+            deploy_run_url: string | null;
+            /**
+             * Deployed At
+             * @description Latest deploy of this version; overwritten on redeploy or rollback; null unless `status = deployed`.
+             */
+            deployed_at: string | null;
+            /**
+             * Deployment Pr
+             * @description Deployment PR URL; null for a record created from a deploy report.
+             */
+            deployment_pr: string | null;
+            environment: components["schemas"]["ReleaseEnvironment"];
+            /**
+             * Git Sha
+             * @description Full commit sha; null for a record created from a deploy report.
+             */
+            git_sha: string | null;
+            /**
+             * Has Migrations
+             * @description Null means unknown: null for a record created from a deploy report.
+             */
+            has_migrations: boolean | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Images */
+            images: components["schemas"]["ReleaseImage"][];
+            status: components["schemas"]["ReleaseStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: string;
+        };
+        /** StaffUserUsageRead */
+        StaffUserUsageRead: {
+            /** Member */
+            member: boolean;
+            /** Metrics */
+            metrics: components["schemas"]["StaffMetricUsage"][];
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** TokenRequest */
         TokenRequest: {
             /**
@@ -2425,7 +3858,10 @@ export interface components {
             access_token: string;
             /** Audience */
             audience: string;
-            /** Expires In */
+            /**
+             * Expires In
+             * @description Seconds until this token's `exp`; shorter for super-admin org tokens.
+             */
             expires_in: number;
             /**
              * Token Type
@@ -2433,6 +3869,271 @@ export interface components {
              * @constant
              */
             token_type: "Bearer";
+        };
+        /** UsageEventRead */
+        UsageEventRead: {
+            /** Amount */
+            amount: number;
+            /** Charged */
+            charged: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Metric */
+            metric: string;
+            /** Period */
+            period: string;
+            /**
+             * Period End
+             * Format: date-time
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date-time
+             */
+            period_start: string;
+            /** Refunded At */
+            refunded_at: string | null;
+            /** Settled Amount */
+            settled_amount: number | null;
+            /** Settled At */
+            settled_at: string | null;
+            /** State */
+            state: string;
+        };
+        /** UsageEventResult */
+        UsageEventResult: {
+            /** Amount */
+            amount: number;
+            /** Charged */
+            charged: number;
+            /** Limit */
+            limit: number;
+            /** Metric */
+            metric: string;
+            /** Period */
+            period: string;
+            /**
+             * Period End
+             * Format: date-time
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date-time
+             */
+            period_start: string;
+            /** Remaining */
+            remaining: number;
+            /** Replayed */
+            replayed: boolean;
+            /** State */
+            state: string;
+            /** Used */
+            used: number;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
+         * UsageEventState
+         * @enum {string}
+         */
+        UsageEventState: "consumed" | "settled" | "refunded";
+        /**
+         * UsageLimitOverrideRead
+         * @description No `reason`: it is stored in the audit entry only (ADR-0024 point 5).
+         */
+        UsageLimitOverrideRead: {
+            /** Active */
+            active: boolean;
+            /** App Key */
+            app_key: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Limit */
+            limit: number;
+            /**
+             * Metric Id
+             * Format: uuid
+             */
+            metric_id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** UsageLimitOverrideRemove */
+        UsageLimitOverrideRemove: {
+            /**
+             * Reason
+             * @description Why the change is made (1-500 chars); stored in the audit entry only.
+             */
+            reason: string;
+        };
+        /**
+         * UsageLimitOverrideSet
+         * @description Full replacement of the user's override for the metric (OQ62).
+         */
+        UsageLimitOverrideSet: {
+            /** Expires At */
+            expires_at?: string | null;
+            /** Limit */
+            limit: number;
+            /**
+             * Reason
+             * @description Why the change is made (1-500 chars); stored in the audit entry only.
+             */
+            reason: string;
+        };
+        /** UsageMetricCreate */
+        UsageMetricCreate: {
+            /** Default Limit */
+            default_limit: number;
+            /** Display Name */
+            display_name: string;
+            /** Key */
+            key: string;
+            /** @default week */
+            period: components["schemas"]["UsagePeriod"];
+            /**
+             * Reason
+             * @description Why the change is made (1-500 chars); stored in the audit entry only.
+             */
+            reason: string;
+            /** Unit */
+            unit: string;
+        };
+        /** UsageMetricRead */
+        UsageMetricRead: {
+            /** App Key */
+            app_key: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Default Limit */
+            default_limit: number;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            period: components["schemas"]["UsagePeriod"];
+            status: components["schemas"]["UsageMetricStatus"];
+            /** Unit */
+            unit: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * UsageMetricStatus
+         * @enum {string}
+         */
+        UsageMetricStatus: "active" | "archived";
+        /**
+         * UsageMetricUpdate
+         * @description An absent field is unchanged; `key` and `unit` are immutable (extra fields, 422).
+         */
+        UsageMetricUpdate: {
+            /** Default Limit */
+            default_limit?: number | null;
+            /** Display Name */
+            display_name?: string | null;
+            period?: components["schemas"]["UsagePeriod"] | null;
+            /**
+             * Reason
+             * @description Why the change is made (1-500 chars); stored in the audit entry only.
+             */
+            reason: string;
+            status?: components["schemas"]["UsageMetricStatus"] | null;
+        };
+        /**
+         * UsagePeriod
+         * @enum {string}
+         */
+        UsagePeriod: "day" | "week" | "month";
+        /** UsagePeriodTotalRead */
+        UsagePeriodTotalRead: {
+            /** Metric */
+            metric: string;
+            /** Period */
+            period: string;
+            /**
+             * Period End
+             * Format: date-time
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date-time
+             */
+            period_start: string;
+            /** Used */
+            used: number;
+        };
+        /**
+         * UserInclude
+         * @enum {string}
+         */
+        UserInclude: "access";
+        /** UserMetricUsage */
+        UserMetricUsage: {
+            /** Display Name */
+            display_name: string;
+            /** Limit */
+            limit: number;
+            /** Metric */
+            metric: string;
+            /** Period */
+            period: string;
+            /**
+             * Period End
+             * Format: date-time
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date-time
+             */
+            period_start: string;
+            /** Remaining */
+            remaining: number;
+            /** Unit */
+            unit: string;
+            /** Used */
+            used: number;
         };
         /**
          * UserRead
@@ -2522,13 +4223,24 @@ export interface components {
             disabled: number;
         };
         /**
-         * UserStatusUpdate
-         * @description Unlike `OrganizationUpdate`, explicit null is rejected (422).
-         *
-         *     Intentional, per USR-01b AC.
+         * UserUpdate
+         * @description Staff partial update. Unlike `OrganizationUpdate`, explicit `status: null` is rejected (422;
+         *     USR-01b AC). An explicit `display_name: null` clears the name; `""` is a 422 (USR-33).
          */
-        UserStatusUpdate: {
-            status: components["schemas"]["UserStatus"];
+        UserUpdate: {
+            /** Display Name */
+            display_name?: string | null;
+            status?: components["schemas"]["UserStatus"] | null;
+        };
+        /** UserUsageRead */
+        UserUsageRead: {
+            /** Metrics */
+            metrics: components["schemas"]["UserMetricUsage"][];
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /**
          * UserWithAccessRead
@@ -2636,8 +4348,8 @@ export interface operations {
                 org_mode?: components["schemas"]["OrgMode"] | null;
                 /** @description Case-insensitive substring of key or name; trimmed, 1..100 chars after trimming; empty or whitespace-only is 422 (omit the parameter instead). */
                 q?: string | null;
-                /** @description One of key, -key, name, -name, created_at, -created_at ('-' = descending); id ascending breaks ties. name follows the database collation. */
-                sort?: "key" | "-key" | "name" | "-name" | "created_at" | "-created_at";
+                /** @description One of key, -key, name, -name, created_at, -created_at, member_count, -member_count ('-' = descending); id ascending breaks ties. name is case-insensitive and locale-aware (ICU root collation). member_count uses the same member definition as the member_count field. */
+                sort?: "key" | "-key" | "name" | "-name" | "created_at" | "-created_at" | "member_count" | "-member_count";
                 limit?: number;
                 offset?: number;
             };
@@ -2739,7 +4451,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Key or origin already taken */
+            /** @description Key taken (code=app_key_taken, details[0].reason=app_key_taken) or origin taken (details[0].reason=origin_taken) */
             409: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
@@ -2807,6 +4519,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
                 headers: {
@@ -2853,6 +4576,28 @@ export interface operations {
             };
             /** @description Missing permission */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Admin app, app has role assignments, or app has entitlements (details[0].reason=app_has_entitlements) */
+            409: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -3005,6 +4750,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
                 headers: {
@@ -3144,6 +4900,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown app, or credential not of it */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
                 headers: {
@@ -3205,6 +4972,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
                 headers: {
@@ -3254,6 +5032,17 @@ export interface operations {
             };
             /** @description Missing permission */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, or request not of that app */
+            404: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -3332,6 +5121,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown app, or request not of that app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description not pending (details[0].reason) */
             409: {
                 headers: {
@@ -3393,7 +5193,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Credential of another app (app_credential_mismatch) or disabled app */
+            /** @description Credential of another app (app_credential_mismatch), wrong scope (app_credential_scope) or disabled app */
             403: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
@@ -3416,6 +5216,174 @@ export interface operations {
                 };
             };
             /** @description Invalid manifest (details[].reason) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_org_invitations_api_v1_apps__key__orgs__org_id__invitations_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AppOrgInvitationRead_"];
+                };
+            };
+            /** @description Missing or invalid app credential */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description app_credential_mismatch, app_credential_scope or app_disabled */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description org_access_denied (unknown, unrelated or suspended org) */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description org_not_supported (org_mode none) or invalid query */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_org_members_api_v1_apps__key__orgs__org_id__members_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["UserStatus"] | null;
+                updated_since?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AppOrgMemberRead_"];
+                };
+            };
+            /** @description Missing or invalid app credential */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description app_credential_mismatch, app_credential_scope or app_disabled */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description org_access_denied (unknown, unrelated or suspended org) */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description org_not_supported (org_mode none) or invalid query */
             422: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
@@ -3486,6 +5454,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
                 headers: {
@@ -3536,8 +5515,30 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Missing permission */
+            /** @description Missing permission (permission_denied), or admin:* required (admin_wildcard_required) */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Permission key already exists, or app is disabled */
+            409: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -3592,8 +5593,30 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Missing permission */
+            /** @description Missing permission (permission_denied), or admin:* required (admin_wildcard_required) */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, or permission not of that app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Held by the default role or by an assigned role */
+            409: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -3654,8 +5677,19 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Missing permission */
+            /** @description Missing permission (permission_denied), or admin:* required (admin_wildcard_required) */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, or permission not of that app */
+            404: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -3678,6 +5712,276 @@ export interface operations {
             };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    put_release_api_v1_apps__key__releases__environment___version__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                environment: components["schemas"]["ReleaseEnvironment"];
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Changes */
+                    changes?: {
+                        /** Pr Url */
+                        pr_url: string;
+                        risk?: ("low" | "medium" | "high") | null;
+                        /** Ticket Id */
+                        ticket_id?: string | null;
+                        /** Title */
+                        title: string;
+                    }[];
+                    /** Deployment Pr */
+                    deployment_pr?: string | null;
+                    /** Git Sha */
+                    git_sha: string;
+                    /** Has Migrations */
+                    has_migrations?: boolean | null;
+                    /** Images */
+                    images: {
+                        /** Digest */
+                        digest: string;
+                        /** Name */
+                        name: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Replaced, enriched or unchanged */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDetail"];
+                };
+            };
+            /** @description Missing or invalid app credential */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description app_credential_mismatch, app_credential_scope or app_disabled */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description release_not_pending (details[].field names only) */
+            409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Length required */
+            411: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Body too large */
+            413: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Type must be application/json */
+            415: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid body or version (details have no values) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    report_deployment_api_v1_apps__key__releases__environment___version__deployment_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                environment: components["schemas"]["ReleaseEnvironment"];
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Deploy Run Url */
+                    deploy_run_url: string;
+                    /** Deployed At */
+                    deployed_at?: string | null;
+                    /**
+                     * Status
+                     * @enum {string}
+                     */
+                    status: "deployed" | "failed";
+                };
+            };
+        };
+        responses: {
+            /** @description Updated or unchanged */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseSummary"];
+                };
+            };
+            /** @description Missing or invalid deployer credential */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description release_already_deployed, or a concurrent change (retry) */
+            409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Length required */
+            411: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Body too large */
+            413: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Type must be application/json */
+            415: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid body, version or deployed_at window (no values echoed) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -3736,6 +6040,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
                 headers: {
@@ -3764,6 +6079,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -3785,6 +6102,17 @@ export interface operations {
             };
             /** @description Missing permission */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, or role not of that app */
+            404: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -3986,8 +6314,30 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Missing permission */
+            /** @description Missing permission (permission_denied), or admin:* required (admin_wildcard_required) */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Role name already exists, or app is disabled */
+            409: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -4042,8 +6392,30 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Missing permission */
+            /** @description Missing permission (permission_denied), or admin:* required (admin_wildcard_required) */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, or role not of that app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description code=conflict; details[0].reason: system_role, default_role, org_owner_role, super_admin_role_designated, role_has_assignments, changed_concurrently */
+            409: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -4104,8 +6476,30 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Missing permission */
+            /** @description Missing permission (permission_denied), or admin:* required (admin_wildcard_required) */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, or role not of that app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Role name already exists */
+            409: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -4128,10 +6522,137 @@ export interface operations {
             };
         };
     };
-    replace_role_permissions_api_v1_apps__key__roles__role_id__permissions_put: {
+    create_assignment_batch_api_v1_apps__key__roles__role_id__assignment_batches_post: {
         parameters: {
             query?: never;
             header?: never;
+            path: {
+                key: string;
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Expires At */
+                    expires_at?: string | null;
+                    /** Org Id */
+                    org_id?: string | null;
+                    /** User Ids */
+                    user_ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentBatchRead"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission (permission_denied), or admin:* required (admin_wildcard_required) */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, or role not of that app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The app lock could not be taken in time (conflict, reason changed_concurrently); nothing written */
+            409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Length required (length_required) */
+            411: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Body larger than 16 KiB (payload_too_large) */
+            413: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Type must be application/json (unsupported_media_type) */
+            415: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description validation_error (body shape, 1..100 user_ids), or unprocessable with reason duplicate_user_ids, admin_app_role, super_admin_role, org_id_not_allowed, unknown_org or expires_in_past; nothing written */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    replace_role_permissions_api_v1_apps__key__roles__role_id__permissions_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. */
+                "If-Match"?: string[] | null;
+            };
             path: {
                 key: string;
                 role_id: string;
@@ -4147,12 +6668,108 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["RoleRead"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission (permission_denied), or admin:* required (admin_wildcard_required) */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, or role not of that app */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description code=conflict; details[0].reason: default_role_admin_permission, org_owner_admin_permission, default_role_org_permission, role_has_org_permissions, wildcard_not_allowed, super_admin_must_keep_wildcard, role_has_assignments, changed_concurrently. role_has_assignments (an is_admin permission added to a role with assignments) answers code=role_has_assignments instead */
+            409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Stale If-Match (code precondition_failed); nothing changed; carries the current ETag */
+            412: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_usage_metrics_api_v1_apps__key__usage_metrics_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["UsageMetricStatus"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UsageMetricRead_"];
                 };
             };
             /** @description Missing or invalid Bearer token */
@@ -4177,8 +6794,1275 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Default/super-admin role rule or role has assignments */
+            /** @description Unknown app (the `admin` app has no usage metrics) */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_usage_metric_api_v1_apps__key__usage_metrics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsageMetricCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageMetricRead"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app (the `admin` app has no usage metrics) */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Metric key already used (usage_metric_exists) */
             409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_usage_metric_api_v1_apps__key__usage_metrics__metric_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                metric_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageMetricRead"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, or metric not of it */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_usage_metric_api_v1_apps__key__usage_metrics__metric_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. */
+                "If-Match"?: string[] | null;
+            };
+            path: {
+                key: string;
+                metric_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsageMetricUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageMetricRead"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, or metric not of it */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Stale If-Match (code precondition_failed); nothing changed; carries the current ETag */
+            412: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_usage_limit_overrides_api_v1_apps__key__usage_metrics__metric_id__overrides_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+                metric_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UsageLimitOverrideRead_"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, or metric not of it */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_usage_limit_override_api_v1_apps__key__usage_metrics__metric_id__overrides__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                metric_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageLimitOverrideRead"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, metric not of it, unknown user, or (GET one, DELETE) no override */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    put_usage_limit_override_api_v1_apps__key__usage_metrics__metric_id__overrides__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                metric_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsageLimitOverrideSet"];
+            };
+        };
+        responses: {
+            /** @description Replaced or unchanged */
+            200: {
+                headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageLimitOverrideRead"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, metric not of it, unknown user, or (GET one, DELETE) no override */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_usage_limit_override_api_v1_apps__key__usage_metrics__metric_id__overrides__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                metric_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsageLimitOverrideRemove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app, metric not of it, unknown user, or (GET one, DELETE) no override */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    consume_usage_api_v1_apps__key__usage_consume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Amount */
+                    amount: number;
+                    /** Idempotency Key */
+                    idempotency_key: string;
+                    /** Metric */
+                    metric: string;
+                    /**
+                     * User Id
+                     * Format: uuid
+                     */
+                    user_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageEventResult"];
+                };
+            };
+            /** @description Missing or invalid app credential */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description app_credential_mismatch, app_credential_scope, app_disabled or usage_user_denied (unknown, non-member or disabled user) */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description usage_metric_not_found (unknown or archived metric) */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description usage_limit_exceeded or idempotency_key_reused */
+            409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Length required */
+            411: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Body too large */
+            413: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Type must be application/json */
+            415: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid body (details have no values) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    refund_usage_api_v1_apps__key__usage_refund_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Idempotency Key */
+                    idempotency_key: string;
+                    /** Metric */
+                    metric: string;
+                    /**
+                     * User Id
+                     * Format: uuid
+                     */
+                    user_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageEventResult"];
+                };
+            };
+            /** @description Missing or invalid app credential */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description app_credential_mismatch, app_credential_scope, app_disabled or usage_user_denied (unknown, non-member or disabled user) */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description usage_event_not_found */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description idempotency_key_reused or usage_adjust_window_closed */
+            409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Length required */
+            411: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Body too large */
+            413: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Type must be application/json */
+            415: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid body (details have no values) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    settle_usage_api_v1_apps__key__usage_settle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Amount */
+                    amount: number;
+                    /** Idempotency Key */
+                    idempotency_key: string;
+                    /** Metric */
+                    metric: string;
+                    /**
+                     * User Id
+                     * Format: uuid
+                     */
+                    user_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageEventResult"];
+                };
+            };
+            /** @description Missing or invalid app credential */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description app_credential_mismatch, app_credential_scope, app_disabled or usage_user_denied (unknown, non-member or disabled user) */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description usage_event_not_found */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description idempotency_key_reused, usage_event_state_conflict or usage_adjust_window_closed */
+            409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Length required */
+            411: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Body too large */
+            413: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Type must be application/json */
+            415: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid body (details have no values) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    read_usage_api_v1_apps__key__usage_users__user_id__get: {
+        parameters: {
+            query?: {
+                metric?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserUsageRead"];
+                };
+            };
+            /** @description Missing or invalid app credential */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description app_credential_mismatch, app_credential_scope, app_disabled or usage_user_denied (unknown, non-member or disabled user) */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description usage_metric_not_found (unknown or archived `metric`) */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid user id or metric key */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_user_usage_api_v1_apps__key__user_usage__user_id__get: {
+        parameters: {
+            query?: {
+                metric?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffUserUsageRead"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app (the `admin` app has no usage), unknown user, or unknown `metric` (code usage_metric_not_found; archived metrics are found) */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_user_usage_events_api_v1_apps__key__user_usage__user_id__events_get: {
+        parameters: {
+            query?: {
+                metric?: string | null;
+                from?: string | null;
+                to?: string | null;
+                state?: components["schemas"]["UsageEventState"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UsageEventRead_"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app (the `admin` app has no usage), unknown user, or unknown `metric` (code usage_metric_not_found; archived metrics are found) */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_user_usage_periods_api_v1_apps__key__user_usage__user_id__periods_get: {
+        parameters: {
+            query?: {
+                metric?: string | null;
+                from?: string | null;
+                to?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UsagePeriodTotalRead_"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown app (the `admin` app has no usage), unknown user, or unknown `metric` (code usage_metric_not_found; archived metrics are found) */
+            404: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -4204,17 +8088,19 @@ export interface operations {
     list_audit_logs_api_v1_audit_logs_get: {
         parameters: {
             query?: {
+                limit?: number;
+                offset?: number;
                 actor_user_id?: string | null;
                 actor_kind?: components["schemas"]["ActorKind"] | null;
                 action?: components["schemas"]["AuditAction"] | null;
                 target_type?: components["schemas"]["AuditTarget"] | null;
                 target_id?: string | null;
                 app_key?: string | null;
+                /** @description Rows about this organization: the target is this organization, or the row's `org_id` equals it. Combined with the other filters by AND (e.g. with `target_type=user`, only user-targeted rows whose `org_id` is this org). */
+                org_id?: string | null;
                 outcome?: components["schemas"]["AuditOutcome"] | null;
                 from?: string | null;
                 to?: string | null;
-                limit?: number;
-                offset?: number;
             };
             header?: never;
             path?: never;
@@ -4246,6 +8132,145 @@ export interface operations {
             };
             /** @description Missing permission */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    export_audit_logs_api_v1_audit_logs_export_get: {
+        parameters: {
+            query?: {
+                actor_user_id?: string | null;
+                actor_kind?: components["schemas"]["ActorKind"] | null;
+                action?: components["schemas"]["AuditAction"] | null;
+                target_type?: components["schemas"]["AuditTarget"] | null;
+                target_id?: string | null;
+                app_key?: string | null;
+                /** @description Rows about this organization: the target is this organization, or the row's `org_id` equals it. Combined with the other filters by AND (e.g. with `target_type=user`, only user-targeted rows whose `org_id` is this org). */
+                org_id?: string | null;
+                outcome?: components["schemas"]["AuditOutcome"] | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The audit log as CSV, newest first, at most 10,000 rows. When truncated (`X-Export-Truncated: true`), narrow with `to` = the last row's `occurred_at`. `limit`/`offset` are not accepted. Each export is audited (`audit_log.exported`). */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Disposition"?: string;
+                    "X-Export-Row-Count"?: number;
+                    "X-Export-Truncated"?: "true" | "false";
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid filter, or from after to */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_audit_log_api_v1_audit_logs__audit_log_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                audit_log_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogRead"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Audit log entry not found */
+            404: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -4410,6 +8435,213 @@ export interface operations {
             };
             /** @description Error envelope */
             429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_bug_report_api_v1_auth_bug_reports_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-MM-App"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BugReportCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BugReportCreated"];
+                };
+            };
+            /** @description Error envelope */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    upload_bug_report_attachment_api_v1_auth_bug_reports__report_id__attachments_post: {
+        parameters: {
+            query: {
+                account_id: string;
+            };
+            header?: {
+                "X-MM-App"?: string | null;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The raw image bytes (one file per request); no multipart, no filename. */
+        requestBody: {
+            content: {
+                "image/gif": string;
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BugReportAttachmentRead"];
+                };
+            };
+            /** @description Error envelope: session_invalid, email_unverified */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope: origin_not_allowed, attachment_upload_denied, attachment_upload_closed */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope: attachment_limit_reached */
+            409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope: length_required */
+            411: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope: payload_too_large */
+            413: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope: unsupported_media_type */
+            415: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope: validation_error, attachment_incomplete */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope: rate_limited, attachment_upload_busy */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope: attachment_storage_unavailable (details.retryable; Retry-After when retryable) */
+            503: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -4875,6 +9107,101 @@ export interface operations {
             };
         };
     };
+    remove_member_api_v1_auth_orgs__org_id__members__user_id__remove_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-MM-App"?: string | null;
+            };
+            path: {
+                org_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgMemberRemove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error envelope */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope */
+            409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     forgot_password_api_v1_auth_password_forgot_post: {
         parameters: {
             query?: never;
@@ -4955,6 +9282,78 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    set_display_name_api_v1_auth_profile_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-MM-App"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisplayNameSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountRead"];
+                };
+            };
+            /** @description Error envelope */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
             };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
@@ -5251,6 +9650,496 @@ export interface operations {
             };
         };
     };
+    list_bug_reports_api_v1_bug_reports_get: {
+        parameters: {
+            query?: {
+                app_key?: string | null;
+                status?: components["schemas"]["BugReportStatus"] | null;
+                reporter_id?: string | null;
+                /** @description Inclusive. */
+                from?: string | null;
+                /** @description Exclusive. */
+                to?: string | null;
+                /** @description Linked release, whatever `release_match` is. */
+                release_id?: string | null;
+                /** @description Exact, case-sensitive match. */
+                app_version?: string | null;
+                release_match?: components["schemas"]["BugReportReleaseMatch"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_BugReportListItem_"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_bug_report_api_v1_bug_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BugReportRead"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown bug report */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_bug_report_api_v1_bug_reports__report_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. */
+                "If-Match"?: string[] | null;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BugReportUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BugReportRead"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown bug report */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Stale If-Match (code precondition_failed); nothing changed; carries the current ETag */
+            412: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    download_bug_report_attachment_api_v1_bug_reports__report_id__attachments__attachment_id__content_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/gif": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown report or attachment, or the file is gone */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error envelope: attachment_storage_unavailable */
+            503: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_credentials_api_v1_deployer_credentials_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DeployerCredentialRead_"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    issue_credential_api_v1_deployer_credentials_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeployerCredentialIssued"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Credential limit (details[0].reason) */
+            409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    revoke_credential_api_v1_deployer_credentials__credential_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                credential_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Credential not found */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     get_my_permissions_api_v1_me_permissions_get: {
         parameters: {
             query?: never;
@@ -5291,7 +10180,7 @@ export interface operations {
                 status?: components["schemas"]["OrganizationStatus"] | null;
                 /** @description Case-insensitive substring of name or slug; trimmed, 1..100 chars after trimming; empty or whitespace-only is 422 (omit the parameter instead). */
                 q?: string | null;
-                /** @description One of created_at, -created_at, name, -name, slug, -slug ('-' = descending); id ascending breaks ties. name follows the database collation. */
+                /** @description One of created_at, -created_at, name, -name, slug, -slug ('-' = descending); id ascending breaks ties. name is case-insensitive and locale-aware (ICU root collation): accented letters sort next to their base letter. */
                 sort?: "created_at" | "-created_at" | "name" | "-name" | "slug" | "-slug";
                 limit?: number;
                 offset?: number;
@@ -5361,9 +10250,11 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description Created */
             201: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -5432,6 +10323,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -5566,7 +10459,10 @@ export interface operations {
     update_organization_api_v1_organizations__org_id__patch: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. */
+                "If-Match"?: string[] | null;
+            };
             path: {
                 org_id: string;
             };
@@ -5581,6 +10477,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -5613,6 +10511,17 @@ export interface operations {
             };
             /** @description Organization not found */
             404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Stale If-Match (code precondition_failed); nothing changed; carries the current ETag */
+            412: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -5683,6 +10592,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown organization */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
                 headers: {
@@ -5711,9 +10631,11 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description Created */
             201: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -5744,8 +10666,90 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown organization, or unknown app (details[0].reason=unknown_app) */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description admin app, disabled app, org_mode none or duplicate (details[0].reason) */
             409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_entitlement_api_v1_organizations__org_id__entitlements__entitlement_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                entitlement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntitlementRead"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown organization, or entitlement not of it */
+            404: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -5811,6 +10815,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown organization, or entitlement not of it */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
                 headers: {
@@ -5827,7 +10842,10 @@ export interface operations {
     update_entitlement_api_v1_organizations__org_id__entitlements__entitlement_id__patch: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. */
+                "If-Match"?: string[] | null;
+            };
             path: {
                 org_id: string;
                 entitlement_id: string;
@@ -5843,6 +10861,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -5864,6 +10884,28 @@ export interface operations {
             };
             /** @description Missing permission */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown organization, or entitlement not of it */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Stale If-Match (code precondition_failed); nothing changed; carries the current ETag */
+            412: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -5937,6 +10979,84 @@ export interface operations {
             };
             /** @description Organization not found */
             404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    revoke_org_invitation_api_v1_organizations__org_id__invitations__invitation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Organization or invitation not found */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invitation already accepted (code conflict, reason invitation_accepted) */
+            409: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -6034,6 +11154,268 @@ export interface operations {
             };
         };
     };
+    list_releases_api_v1_releases_get: {
+        parameters: {
+            query?: {
+                /** @description App key. */
+                app?: string | null;
+                environment?: components["schemas"]["ReleaseEnvironment"] | null;
+                status?: components["schemas"]["ReleaseStatus"] | null;
+                /** @description Inclusive, on `created_at`. */
+                created_from?: string | null;
+                /** @description Exclusive, on `created_at`. */
+                created_to?: string | null;
+                sort?: components["schemas"]["ReleaseSort"];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReleaseSummary_"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    live_releases_api_v1_releases_live_get: {
+        parameters: {
+            query?: {
+                /** @description App key. */
+                app?: string | null;
+                environment?: components["schemas"]["ReleaseEnvironment"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReleaseSummary_"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_release_api_v1_releases__release_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                release_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffReleaseDetail"];
+                };
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown release */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_release_api_v1_releases__release_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                release_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid Bearer token */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Missing permission */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown release */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     get_dashboard_api_v1_stats_dashboard_get: {
         parameters: {
             query?: never;
@@ -6081,8 +11463,17 @@ export interface operations {
     list_users_api_v1_users_get: {
         parameters: {
             query?: {
+                /** @description Case-insensitive substring by default; `email_match=exact` for one account. Prefer `POST /users/search` (keeps the email out of URLs and logs). */
                 email?: string | null;
+                /** @description `contains` (default) or `exact` (trimmed, lower-cased like sign-up; 0 or 1 item). Without `email` -> 422 `unprocessable`, reason `email_required`. */
+                email_match?: components["schemas"]["EmailMatch"] | null;
                 status?: components["schemas"]["UserStatus"] | null;
+                /** @description App key. Only users with at least one active (not expired) assignment of any role of this app, at app scope or in any organization. Disabled apps are accepted. Unknown key -> 422 `unprocessable`, reason `unknown_app`. */
+                app?: string | null;
+                /** @description Role id. Only users holding this role actively, at app scope or in any organization. Unknown -> 422 `unprocessable`, reason `unknown_role`; with `app`, a role of another app -> reason `role_not_in_app`. */
+                role_id?: string | null;
+                /** @description Opt-in extras; only `access` today. `access` adds each user's active role assignments grouped by app (at most 20 per user, ordered by app key, role key, app scope before org scope; `access_truncated` when there are more; the full list is `GET /users/{id}/role-assignments`). Not narrowed by other filters. */
+                include?: components["schemas"]["UserInclude"][] | null;
                 limit?: number;
                 offset?: number;
             };
@@ -6100,7 +11491,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_UserRead_"];
+                    "application/json": components["schemas"]["Page_UserWithAccessRead_"] | components["schemas"]["Page_UserRead_"];
                 };
             };
             /** @description Missing or invalid Bearer token */
@@ -6125,7 +11516,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            /** @description Validation failed (code=validation_error: malformed query value such as an `app` key that fails the key grammar or a `role_id` that is not a UUID) or refused filter value (code=unprocessable, details[].reason: unknown_app, unknown_role, role_not_in_app, email_required). */
             422: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
@@ -6305,6 +11696,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown user */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
                 headers: {
@@ -6318,7 +11720,7 @@ export interface operations {
             };
         };
     };
-    update_user_status_api_v1_users__user_id__patch: {
+    update_user_api_v1_users__user_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -6329,7 +11731,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserStatusUpdate"];
+                "application/json": components["schemas"]["UserUpdate"];
             };
         };
         responses: {
@@ -6355,8 +11757,19 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Missing permission */
+            /** @description Missing permission (permission_denied), or admin:* required (admin_wildcard_required) */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown user */
+            404: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
@@ -6438,6 +11851,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description Unknown user */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
             422: {
                 headers: {
@@ -6488,7 +11912,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Missing permission */
+            /** @description Missing permission (permission_denied), admin:* required for a privileged role (admin_wildcard_required), or the caller's own privileged role (self_assignment_forbidden) */
             403: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
@@ -6499,7 +11923,29 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Validation failed (code=validation_error; also code=unprocessable for refused data) */
+            /** @description Unknown user (not_found); an unknown role is 422 unknown_role */
+            404: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description code=conflict; details[0].reason: assignment_exists (role already actively held in this scope, or a racing insert), changed_concurrently */
+            409: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description validation_error (malformed body), or unprocessable with details[].reason: unknown_role, org_id_not_allowed, unknown_org, expiry_not_allowed, expires_in_past, recipient_not_staff_super_admin */
             422: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
@@ -6544,8 +11990,19 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Missing permission */
+            /** @description Missing permission (permission_denied), admin:* required for a privileged role (admin_wildcard_required), or the caller's own privileged role (self_assignment_forbidden) */
             403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unknown user or assignment */
+            404: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;

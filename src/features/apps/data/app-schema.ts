@@ -157,7 +157,11 @@ export const APP_SORTS = [
   '-created_at',
 ] as const
 export const APP_DEFAULT_SORT = 'key'
-const _sortsMatch: Same<AppSort, (typeof APP_SORTS)[number]> = true
+// The API also sorts by member_count; no screen offers it yet (follow-up).
+const _sortsMatch: Same<
+  Exclude<AppSort, 'member_count' | '-member_count'>,
+  (typeof APP_SORTS)[number]
+> = true
 void _sortsMatch
 
 // URL state of /apps. `q` is an app key or name, which is not PII, so it may

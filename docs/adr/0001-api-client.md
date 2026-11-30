@@ -7,7 +7,7 @@ All data comes from org-admin-api (R1). We need one HTTP client (R2) with typed 
 
 ## Decision
 - `openapi-fetch` for the client and `openapi-typescript` for types; axios is removed.
-- Types come from a committed snapshot `src/api/openapi.json` (dumped offline from org-admin-api with the users and RBAC flags on). `pnpm api:types` writes `src/api/schema.d.ts`; CI regenerates it and fails on a diff. Each "on the real API" ticket refreshes the snapshot.
+- Types come from a committed snapshot `src/api/openapi.json` (the full document from org-admin-api `python -m app.cli openapi`, regenerated whole, never spliced; source commit recorded in README). `pnpm api:types` writes `src/api/schema.d.ts`; CI regenerates it and fails on a diff. Each "on the real API" ticket refreshes the snapshot.
 - `VITE_API_BASE_URL` is an origin only, validated lazily on first use (https; http only for localhost in dev). OpenAPI paths already carry `/api/v1`.
 - One `ApiError` for envelope errors, non-JSON errors, network, timeout and abort. It holds no request, headers, URL or body. The envelope type is hand-written (org-admin-api OpenAPI declares none), the only exception to R2's "no hand-written copies".
 - Auth seam: `setAccessTokenProvider` and `setUnauthorizedHandler`. The client attaches `Authorization: Bearer`, never sends cookies or `X-MM-App`, and calls the handler once per auth generation on 401. 403 is thrown to the caller. No refresh or retry here; PAN-010 plugs in `@mmlabs/auth-client`.
