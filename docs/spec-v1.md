@@ -98,6 +98,27 @@ API: `GET /api/v1/stats/dashboard` (`admin:stats:read`) — **org-admin-api ADM-
 Enable/disable a product for an org, set plan/limits.
 API: **org-admin-api ADM-006** (backlog).
 
+### §5.8 Bug reports (proposed, owner request 2026-11-30)
+Staff triage the bug reports end users send from mmlabs apps (org-admin-api spec §5.12).
+- **List:** newest first, paginated; filters app, status (`open` / `done`), date range; shows app, description preview, reporter, status, app version and linked release.
+- **Detail:** description, page URL, app version, user agent, linked release, handler, resolution note, images. Text from apps and users is untrusted: plain text only, links only after a scheme check (R6). `release_match = inferred` is labelled as a guess.
+- **Actions:** mark done, reopen, edit the staff-only resolution note; `If-Match` is sent and 412 handled.
+- **Images:** fetched with the Bearer header and shown through `blob:` in an `<img>` only; a missing file shows "attachment unavailable". The CSP must allow `img-src blob:`.
+- **Privacy:** the reporter's email is PII; never in URLs, logs or error reports (R5).
+- **Not in v1:** delete, video, notifications, dashboard tile (out of v1 in org-admin-api too).
+
+API: `GET /api/v1/bug-reports`, `GET/PATCH /api/v1/bug-reports/{id}`, `GET …/attachments/{attachment_id}/content` (`admin:bug-reports:read` / `:write`; seeded but granted to no role, so only `admin:*` holders see the screen until a role gets them) — **org-admin-api ADM-029, ADM-030, ADM-038** (merged).
+
+### §5.9 Release log (proposed, owner request 2026-11-30)
+Staff see what is live and what was released, per app and environment (org-admin-api spec §5.13).
+- **Live view:** the live release per app and environment.
+- **List:** paginated; filters app, environment, status, date range; sort by created or deployed time.
+- **Detail:** version, commit, images, changes (PR, title, ticket, risk), deploy run, migrations (null = unknown), counts of linked bug reports. PR titles and URLs come from CI and are untrusted: plain text, links only after a scheme check (R6).
+- **Delete:** a wrong record, with confirmation (R9); the copy says a retried CI write may recreate it.
+- **Access:** every staff release endpoint requires `admin:*`, so nav and screen are super-admin only.
+
+API: `GET /api/v1/releases`, `/releases/live`, `/releases/{id}`, `DELETE /releases/{id}` — **org-admin-api ADM-033, ADM-034, ADM-036** (merged).
+
 ## §6 Non-functional
 
 - WCAG 2.2 AA (rule R10). Works on current Chrome, Edge, Firefox, Safari desktop; usable on a tablet.
@@ -127,11 +148,16 @@ API: **org-admin-api ADM-006** (backlog).
 - [x] Q10. **answered 2026-11-25:** disabled users allowed with a warning; no `admin` app roles in bulk; 100 per run. (Question: Bulk assign targets: may it include **disabled** users (proposal: allowed, warned in the confirmation — the API decides), and may it assign **`admin:super-admin`** or other `admin` app roles in bulk (proposal: not in bulk; one by one only)? Is 100 accounts per run enough?)
 - [x] Q11. **answered 2026-11-25:** yes. (Question: Do you also want to filter the Users list by app / role ("everyone with role R in app X")? It needs new filter params on `GET /users`.)
 - [x] Q12. **answered 2026-11-25:** later, separate ticket. (Question: Bulk revoke / remove a role from many accounts: wanted soon, or later (proposal: later, separate ticket)?)
+- [ ] Q13. Bug report images (§5.8): load automatically or on click? (Proposal: on click; screenshots may hold PII.)
+- [x] Q14. **answered 2026-11-19** (org-admin-api spec §5.13, cross-repo follow-ups): the Releases page includes delete of a wrong record. (Question: Release log (§5.9): offer delete in v1?)
+- [ ] Q15. Link from a release's bug-report counts to the filtered bug report list? (Proposal: yes, once both screens exist.)
 
 ## §9 Tickets
 
 All tickets are in [`work/backlog.md`](../work/backlog.md). Phase 1 (screens on mock data) is done; the rest waits on org-admin-api endpoints, except PAN-009.
 
-API gaps to raise in org-admin-api (no ticket there yet): admin sessions list/revoke, reports, access summary per user in `GET /users` (§5.2.1), users filter by app/role (§5.2.1, Q11), bulk role assignment (§5.2.2, Q9).
+API gaps (2026-11-30): staff second factor (§8 Q6; request in `work/org-admin-api-requests-2026-11-30.md`); reports (PAN-021, deferred by the owner, conflicts with org-admin-api ADM-017). The §5.2.1 and §5.2.2 gaps are closed: USR-34, USR-35 and USR-36 are merged (contracts in the tickets).
 
-Proposed (not yet in the backlog, from `/idea` 2026-11-25): PAN-032 Access column on the Users list · PAN-033 Bulk assign a role to selected users · PAN-034 Filter users by app / role.
+Tickets for §5.2.1 and §5.2.2: PAN-038 (Access column), PAN-039 (bulk assign), PAN-040 (filters). They replace the `/idea` proposals numbered PAN-032…034, whose IDs were reused.
+
+Proposed, not yet in the backlog: Bug reports list and detail (§5.8) · Bug report images (§5.8) · Release log (§5.9).
