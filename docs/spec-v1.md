@@ -98,18 +98,19 @@ API: `GET /api/v1/stats/dashboard` (`admin:stats:read`) — **org-admin-api ADM-
 Enable/disable a product for an org, set plan/limits.
 API: **org-admin-api ADM-006** (backlog).
 
-### §5.8 Bug reports (proposed, owner request 2026-11-30)
+### §5.8 Bug reports (owner, 2026-11-30)
 Staff triage the bug reports end users send from mmlabs apps (org-admin-api spec §5.12).
 - **List:** newest first, paginated; filters app, status (`open` / `done`), date range; shows app, description preview, reporter, status, app version and linked release.
 - **Detail:** description, page URL, app version, user agent, linked release, handler, resolution note, images. Text from apps and users is untrusted: plain text only, links only after a scheme check (R6). `release_match = inferred` is labelled as a guess.
 - **Actions:** mark done, reopen, edit the staff-only resolution note; `If-Match` is sent and 412 handled.
-- **Images:** fetched with the Bearer header and shown through `blob:` in an `<img>` only; a missing file shows "attachment unavailable". The CSP must allow `img-src blob:`.
+- **Images:** loaded on click, fetched with the Bearer header and shown through `blob:` in an `<img>` only; a missing file shows "attachment unavailable". The CSP must allow `img-src blob:`.
+- **Access (owner, 2026-11-30):** super admin and the admins of each app. Super admin works today (`admin:*`). **Gap:** the API has no app-scoped read: whoever holds `admin:bug-reports:read` sees every app's reports, so it must not be granted to one app's admins as a substitute. Per-app access waits on org-admin-api (Q16).
 - **Privacy:** the reporter's email is PII; never in URLs, logs or error reports (R5).
 - **Not in v1:** delete, video, notifications, dashboard tile (out of v1 in org-admin-api too).
 
 API: `GET /api/v1/bug-reports`, `GET/PATCH /api/v1/bug-reports/{id}`, `GET …/attachments/{attachment_id}/content` (`admin:bug-reports:read` / `:write`; seeded but granted to no role, so only `admin:*` holders see the screen until a role gets them) — **org-admin-api ADM-029, ADM-030, ADM-038** (merged).
 
-### §5.9 Release log (proposed, owner request 2026-11-30)
+### §5.9 Release log (owner, 2026-11-30)
 Staff see what is live and what was released, per app and environment (org-admin-api spec §5.13).
 - **Live view:** the live release per app and environment.
 - **List:** paginated; filters app, environment, status, date range; sort by created or deployed time.
@@ -148,16 +149,17 @@ API: `GET /api/v1/releases`, `/releases/live`, `/releases/{id}`, `DELETE /releas
 - [x] Q10. **answered 2026-11-25:** disabled users allowed with a warning; no `admin` app roles in bulk; 100 per run. (Question: Bulk assign targets: may it include **disabled** users (proposal: allowed, warned in the confirmation — the API decides), and may it assign **`admin:super-admin`** or other `admin` app roles in bulk (proposal: not in bulk; one by one only)? Is 100 accounts per run enough?)
 - [x] Q11. **answered 2026-11-25:** yes. (Question: Do you also want to filter the Users list by app / role ("everyone with role R in app X")? It needs new filter params on `GET /users`.)
 - [x] Q12. **answered 2026-11-25:** later, separate ticket. (Question: Bulk revoke / remove a role from many accounts: wanted soon, or later (proposal: later, separate ticket)?)
-- [ ] Q13. Bug report images (§5.8): load automatically or on click? (Proposal: on click; screenshots may hold PII.)
+- [x] Q13. **answered 2026-11-30:** on click. (Question: Bug report images (§5.8): load automatically or on click?)
 - [x] Q14. **answered 2026-11-19** (org-admin-api spec §5.13, cross-repo follow-ups): the Releases page includes delete of a wrong record. (Question: Release log (§5.9): offer delete in v1?)
-- [ ] Q15. Link from a release's bug-report counts to the filtered bug report list? (Proposal: yes, once both screens exist.)
+- [x] Q15. **answered 2026-11-30:** yes. (Question: Link from a release's bug-report counts to the filtered bug report list?)
+- [ ] Q16. Per-app admins and bug reports (§5.8): which role is "the admin of an app" (a designated role per app), and do they work in admin-pan (they then need `admin` app membership) or inside their own app? (Proposal: a designated role, in admin-pan, with the API filtering to their apps.)
 
 ## §9 Tickets
 
 All tickets are in [`work/backlog.md`](../work/backlog.md). Phase 1 (screens on mock data) is done; the rest waits on org-admin-api endpoints, except PAN-009.
 
-API gaps (2026-11-30): staff second factor (§8 Q6; request in `work/org-admin-api-requests-2026-11-30.md`); reports (PAN-021, deferred by the owner, conflicts with org-admin-api ADM-017). The §5.2.1 and §5.2.2 gaps are closed: USR-34, USR-35 and USR-36 are merged (contracts in the tickets).
+API gaps (2026-11-30): app-scoped bug report access (§5.8, Q16) and staff second factor (§8 Q6; request in `work/org-admin-api-requests-2026-11-30.md`); reports (PAN-021, deferred by the owner, conflicts with org-admin-api ADM-017). The §5.2.1 and §5.2.2 gaps are closed: USR-34, USR-35 and USR-36 are merged (contracts in the tickets).
 
 Tickets for §5.2.1 and §5.2.2: PAN-038 (Access column), PAN-039 (bulk assign), PAN-040 (filters). They replace the `/idea` proposals numbered PAN-032…034, whose IDs were reused.
 
-Proposed, not yet in the backlog: Bug reports list and detail (§5.8) · Bug report images (§5.8) · Release log (§5.9).
+Tickets for §5.8 and §5.9: PAN-046 (bug reports), PAN-047 (bug report images), PAN-048 (release log).
