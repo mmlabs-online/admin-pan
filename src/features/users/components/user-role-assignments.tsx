@@ -50,9 +50,11 @@ const WILDCARD_REASON = 'Needs admin:*'
 export function UserRoleAssignments({
   user,
   open,
+  headingRef,
 }: {
   user: User
   open: boolean
+  headingRef?: React.RefObject<HTMLHeadingElement | null>
 }) {
   const { api } = useUsers()
   const headingId = useId()
@@ -62,7 +64,8 @@ export function UserRoleAssignments({
   const [offset, setOffset] = useState(0)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const heading = useRef<HTMLHeadingElement>(null)
+  const ownHeading = useRef<HTMLHeadingElement>(null)
+  const heading = headingRef ?? ownHeading
   const assignButton = useRef<HTMLButtonElement>(null)
   // Refs by assignment id, never a selector built from API data.
   const buttons = useRef(new Map<string, HTMLButtonElement>())
@@ -79,7 +82,7 @@ export function UserRoleAssignments({
           : null
     if (el?.isConnected) el.focus()
     else heading.current?.focus()
-  }, [dialog])
+  }, [dialog, heading])
 
   const q = useQuery({
     ...userRoleAssignmentsQueryOptions(

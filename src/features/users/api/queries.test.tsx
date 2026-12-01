@@ -106,19 +106,21 @@ describe('users queries', () => {
       email: 'a@b.c',
       email_match: 'contains',
       status: 'disabled',
+      include: ['access'],
     })
     expect(options.queryKey).toEqual(usersKeys.list(params))
     expect(options.placeholderData).toBe(keepPreviousData)
   })
 
-  it('toUsersSearchBody: no email -> no email/email_match keys; status only when set; never null', () => {
+  it("toUsersSearchBody: always include ['access']; no email -> no email/email_match keys; status only when set; never null", () => {
     expect(toUsersSearchBody({ limit: 10, offset: 0 })).toEqual({
       limit: 10,
       offset: 0,
+      include: ['access'],
     })
     expect(
       toUsersSearchBody({ limit: 10, offset: 0, status: 'active' })
-    ).toEqual({ limit: 10, offset: 0, status: 'active' })
+    ).toEqual({ limit: 10, offset: 0, status: 'active', include: ['access'] })
     const full = toUsersSearchBody({
       limit: 10,
       offset: 5,
@@ -131,12 +133,13 @@ describe('users queries', () => {
       email: 'bob',
       email_match: 'contains',
       status: 'disabled',
+      include: ['access'],
     })
     for (const v of Object.values(full)) expect(v).not.toBeNull()
     for (const v of Object.values(full)) expect(v).not.toBeUndefined()
   })
 
-  it('drift: toUsersSearchBody keys are UserSearch properties; email_match contains is in the enum', () => {
+  it('drift: toUsersSearchBody keys are UserSearch properties; email_match contains and include access are in the enums', () => {
     const props =
       JSON.parse(openapi).paths['/api/v1/users/search'].post.requestBody
         .content['application/json'].schema.properties
@@ -148,6 +151,9 @@ describe('users queries', () => {
     })
     for (const k of Object.keys(body)) expect(props).toHaveProperty(k)
     expect(JSON.stringify(props.email_match)).toContain('"contains"')
+    expect(
+      JSON.stringify(JSON.parse(openapi).components.schemas.UserInclude)
+    ).toContain('"access"')
   })
 
   it('userQueryOptions sends GET /api/v1/users/{id}; a 404 rejects with ApiError 404', async () => {
@@ -426,7 +432,7 @@ describe('assignment mutations', () => {
     expect(seen).toHaveLength(3)
   })
 
-  it('assign success invalidates the user assignments and the app holders, not the user detail or me/permissions', async () => {
+  it('assign success invalidates the user assignments, the app holders and the users list, not the user detail or me/permissions', async () => {
     const { client } = fakeApi(() => json({ id: AID }, 201))
     const h = mutationHarness(() => useAssignRoleMutation(client))
     const { result } = await h.render()
@@ -438,11 +444,12 @@ describe('assignment mutations', () => {
     const keys = calls(h)
     expect(has(keys, assignmentsKey)).toBe(true)
     expect(has(keys, rolesKeys.holdersOf('admin'))).toBe(true)
+    expect(has(keys, usersKeys.lists())).toBe(true)
     expect(has(keys, usersKeys.detail(ID))).toBe(false)
     expect(has(keys, ['me', 'permissions'])).toBe(false)
   })
 
-  it('assign 409 / 404 / unknown outcome invalidate the same keys; 422 unknown_role also invalidates the app roles', async () => {
+  it('assign 409 / 404 / unknown outcome invalidate the same keys incl. the users list; 422 unknown_role also invalidates the app roles', async () => {
     let res = () => apiError(409, 'conflict')
     const { client } = fakeApi(() => res())
     const h = mutationHarness(() => useAssignRoleMutation(client))
@@ -458,6 +465,7 @@ describe('assignment mutations', () => {
       await expect(result.current.mutateAsync(vars)).rejects.toBeDefined()
       expect(has(calls(h), assignmentsKey)).toBe(true)
       expect(has(calls(h), holdersKey)).toBe(true)
+      expect(has(calls(h), usersKeys.lists())).toBe(true)
     }
     h.invalidate.mockClear()
     res = () =>
@@ -468,7 +476,7 @@ describe('assignment mutations', () => {
     expect(has(calls(h), rolesKeys.all(APP))).toBe(true)
   })
 
-  it('revoke DELETEs …/role-assignments/{aid} with retry false; success, 404, 409 and unknown outcome invalidate assignments + holders; 404 also the user detail', async () => {
+  it('revoke DELETEs …/role-assignments/{aid} with retry false; success, 404, 409 and unknown outcome invalidate assignments + holders + users list; 404 also the user detail', async () => {
     let res = () => new Response(null, { status: 204 })
     const { client, seen } = fakeApi(() => res())
     const h = mutationHarness(() => useRevokeAssignmentMutation(client))
@@ -481,6 +489,7 @@ describe('assignment mutations', () => {
     )
     expect(has(calls(h), assignmentsKey)).toBe(true)
     expect(has(calls(h), holdersKey)).toBe(true)
+    expect(has(calls(h), usersKeys.lists())).toBe(true)
 
     for (const [make, detail] of [
       [() => apiError(404, 'not_found'), true],
@@ -494,6 +503,7 @@ describe('assignment mutations', () => {
       expect(seen.length).toBe(before + 1)
       expect(has(calls(h), assignmentsKey)).toBe(true)
       expect(has(calls(h), holdersKey)).toBe(true)
+      expect(has(calls(h), usersKeys.lists())).toBe(true)
       expect(has(calls(h), usersKeys.detail(ID))).toBe(detail)
     }
   })

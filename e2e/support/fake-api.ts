@@ -17,6 +17,7 @@ type JoinRequestRead = components['schemas']['JoinRequestRead']
 type UserSessionRead = components['schemas']['UserSessionRead']
 type AssignmentRead = components['schemas']['AssignmentRead']
 type RoleHolderRead = components['schemas']['RoleHolderRead']
+type UserWithAccessRead = components['schemas']['UserWithAccessRead']
 type MePermissions = components['schemas']['MePermissions']
 type DashboardStats = components['schemas']['DashboardStats']
 
@@ -437,7 +438,11 @@ export async function installFakeApi(context: BrowserContext) {
           b.status === 'disabled'
         ) ||
         !int(b.limit, 1, 100) ||
-        !int(b.offset, 0)
+        !int(b.offset, 0) ||
+        !(
+          b.include === undefined ||
+          (Array.isArray(b.include) && b.include.every((i) => i === 'access'))
+        )
       )
         return invalid()
       if (b.email_match !== undefined && b.email === undefined)
@@ -449,23 +454,25 @@ export async function installFakeApi(context: BrowserContext) {
           },
         })
       const email = (b.email as string | undefined)?.trim().toLowerCase()
-      return json(
-        200,
-        page(
-          USERS.filter(
-            (u) =>
-              (!email ||
-                (b.email_match === 'exact'
-                  ? u.email.toLowerCase() === email
-                  : u.email.toLowerCase().includes(email))) &&
-              (!b.status || u.status === b.status)
-          ),
-          new URLSearchParams({
-            limit: String(b.limit ?? 20),
-            offset: String(b.offset ?? 0),
-          })
-        )
+      const found = page(
+        USERS.filter(
+          (u) =>
+            (!email ||
+              (b.email_match === 'exact'
+                ? u.email.toLowerCase() === email
+                : u.email.toLowerCase().includes(email))) &&
+            (!b.status || u.status === b.status)
+        ),
+        new URLSearchParams({
+          limit: String(b.limit ?? 20),
+          offset: String(b.offset ?? 0),
+        })
       )
+      if (!Array.isArray(b.include)) return json(200, found)
+      return json(200, {
+        ...found,
+        items: found.items.map((u) => accessOf(u)),
+      })
     },
     'GET /api/v1/organizations': ({ query }) => {
       const items = listWhere(ORGS, query, {
@@ -495,6 +502,38 @@ export async function installFakeApi(context: BrowserContext) {
   // removes it (404 once gone).
   const assignments: Record<string, AssignmentRead[]> = {}
   let assignmentCount = 0
+  // Like the API: the user's active rows in API order (app key, role key, app
+  // scope before org scope, org id, assignment id), at most 20 in total.
+  const accessOf = (u: UserRead): UserWithAccessRead => {
+    const sorted = [...assignments[u.id]].sort(
+      (a, b) =>
+        a.app.localeCompare(b.app) ||
+        a.role_key.localeCompare(b.role_key) ||
+        Number(b.org_id === null) - Number(a.org_id === null) ||
+        (a.org_id ?? '').localeCompare(b.org_id ?? '') ||
+        a.id.localeCompare(b.id)
+    )
+    const access: UserWithAccessRead['access'] = []
+    for (const a of sorted.slice(0, 20)) {
+      let group = access[access.length - 1]
+      if (group?.app !== a.app) {
+        group = {
+          app: a.app,
+          app_status: APPS.find((x) => x.key === a.app)?.status ?? 'active',
+          roles: [],
+        }
+        access.push(group)
+      }
+      group.roles.push({
+        assignment_id: a.id,
+        role_id: a.role_id,
+        role_key: a.role_key,
+        org_id: a.org_id,
+        expires_at: a.expires_at,
+      })
+    }
+    return { ...u, access, access_truncated: sorted.length > 20 }
+  }
   const addDeleteAssignmentRoute = (u: UserRead, row: AssignmentRead) => {
     routes[`DELETE /api/v1/users/${u.id}/role-assignments/${row.id}`] = () => {
       const i = assignments[u.id].indexOf(row)
@@ -546,6 +585,37 @@ export async function installFakeApi(context: BrowserContext) {
       return json(201, row)
     }
   }
+  // cy starts with four chips' worth of access (admin app-wide, calechip in two
+  // orgs, calechip owner, stoktok app-wide) for the Access column.
+  const cy = USERS[2]
+  const seed = (
+    n: number,
+    app: string,
+    key: string,
+    orgId: string | null
+  ): void => {
+    const role = ROLES[app].find((r) => r.key === `${app}:${key}`)!
+    const row: AssignmentRead = {
+      id: `fffffff${n}-ffff-4fff-8fff-ffffffffffff`,
+      app,
+      role_id: role.id,
+      role_key: role.key,
+      org_id: orgId,
+      org_name: null,
+      role_name: role.name,
+      granted_by: SELF_USER_ID,
+      expires_at: null,
+      active: true,
+      created_at: stamp,
+    }
+    assignments[cy.id].push(row)
+    addDeleteAssignmentRoute(cy, row)
+  }
+  seed(1, 'admin', 'super-admin', null)
+  seed(2, 'calechip', 'member', ORGS[0].id)
+  seed(3, 'calechip', 'member', ORGS[2].id)
+  seed(4, 'calechip', 'owner', ORGS[0].id)
+  seed(5, 'stoktok', 'operator', null)
   // Holders of a role: the assignments above joined with USERS.
   const holdersOf = (roleId: string): RoleHolderRead[] =>
     USERS.flatMap((u) =>

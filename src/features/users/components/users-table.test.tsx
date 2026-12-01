@@ -33,6 +33,24 @@ const USERS: User[] = [
   },
 ]
 
+const ACCESS_ROLE = {
+  assignment_id: '00000000-0000-4000-8000-000000000001',
+  role_id: '10000000-0000-4000-8000-000000000001',
+  role_key: 'stoktok:viewer',
+  org_id: null,
+  expires_at: null,
+}
+const WITH_ACCESS = [
+  {
+    ...USERS[0],
+    access: [
+      { app: 'stoktok', app_status: 'active' as const, roles: [ACCESS_ROLE] },
+    ],
+    access_truncated: false,
+  },
+  { ...USERS[1], access: [], access_truncated: false },
+]
+
 const usersPage = (items: User[] = USERS, total = items.length) =>
   json({ items, total, limit: 10, offset: 0 })
 
@@ -106,6 +124,35 @@ describe('UsersTable', () => {
     await expect.element(screen.getByText('Not verified')).toBeVisible()
     // header row + 2 data rows
     expect(screen.getByRole('row').elements()).toHaveLength(3)
+  })
+
+  it('Access column header and cells render from the list response', async () => {
+    const { client } = fakeApi(() => usersPage(WITH_ACCESS))
+    const screen = await renderUsers(client)
+    await expect
+      .element(screen.getByRole('columnheader', { name: 'Access' }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByText('stoktok:viewer · App-wide'))
+      .toBeVisible()
+    await expect.element(screen.getByText('No roles')).toBeVisible()
+  })
+
+  it('one POST /users/search per page and no role-assignments request while the sheet is closed', async () => {
+    const { client, seen, bodies } = listServer(() =>
+      usersPage(WITH_ACCESS, 25)
+    )
+    const screen = await renderUsers(client)
+    await expect
+      .element(screen.getByText('stoktok:viewer · App-wide'))
+      .toBeVisible()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Go to next page' })
+    )
+    await expect.poll(() => listCalls(seen).length).toBe(2)
+    expect(bodies.map((b) => b.include)).toEqual([['access'], ['access']])
+    expect(seen.filter((r) => !isListCall(r))).toHaveLength(0)
+    expect(seen.some((r) => r.url.includes('role-assignments'))).toBe(false)
   })
 
   it('empty (no filters)', async () => {
