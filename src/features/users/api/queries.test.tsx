@@ -396,7 +396,7 @@ describe('assignment mutations', () => {
   const ROLE = 'd1000001-0000-4000-8000-000000000001'
   const AID = 'e0000001-0000-4000-8000-000000000001'
   const assignmentsKey = usersKeys.roleAssignmentsAll(ID)
-  const holdersKey = rolesKeys.holdersOf(APP)
+  const rolesAllKey = rolesKeys.all(APP)
   const calls = (h: { invalidate: { mock: { calls: unknown[][] } } }) =>
     h.invalidate.mock.calls.map((c) => (c[0] as { queryKey: unknown }).queryKey)
   const has = (keys: unknown[], key: readonly unknown[]) =>
@@ -432,7 +432,7 @@ describe('assignment mutations', () => {
     expect(seen).toHaveLength(3)
   })
 
-  it('assign success invalidates the user assignments, the app holders and the users list, not the user detail or me/permissions', async () => {
+  it('assign success invalidates the user assignments, the app roles (list, detail, holders) and the users list, not the user detail or me/permissions', async () => {
     const { client } = fakeApi(() => json({ id: AID }, 201))
     const h = mutationHarness(() => useAssignRoleMutation(client))
     const { result } = await h.render()
@@ -443,7 +443,7 @@ describe('assignment mutations', () => {
     })
     const keys = calls(h)
     expect(has(keys, assignmentsKey)).toBe(true)
-    expect(has(keys, rolesKeys.holdersOf('admin'))).toBe(true)
+    expect(has(keys, rolesKeys.all('admin'))).toBe(true)
     expect(has(keys, usersKeys.lists())).toBe(true)
     expect(has(keys, usersKeys.detail(ID))).toBe(false)
     expect(has(keys, ['me', 'permissions'])).toBe(false)
@@ -464,7 +464,7 @@ describe('assignment mutations', () => {
       res = make
       await expect(result.current.mutateAsync(vars)).rejects.toBeDefined()
       expect(has(calls(h), assignmentsKey)).toBe(true)
-      expect(has(calls(h), holdersKey)).toBe(true)
+      expect(has(calls(h), rolesAllKey)).toBe(true)
       expect(has(calls(h), usersKeys.lists())).toBe(true)
     }
     h.invalidate.mockClear()
@@ -488,7 +488,7 @@ describe('assignment mutations', () => {
       `https://api.test/api/v1/users/${ID}/role-assignments/${AID}`
     )
     expect(has(calls(h), assignmentsKey)).toBe(true)
-    expect(has(calls(h), holdersKey)).toBe(true)
+    expect(has(calls(h), rolesAllKey)).toBe(true)
     expect(has(calls(h), usersKeys.lists())).toBe(true)
 
     for (const [make, detail] of [
@@ -502,7 +502,7 @@ describe('assignment mutations', () => {
       await expect(result.current.mutateAsync(vars)).rejects.toBeDefined()
       expect(seen.length).toBe(before + 1)
       expect(has(calls(h), assignmentsKey)).toBe(true)
-      expect(has(calls(h), holdersKey)).toBe(true)
+      expect(has(calls(h), rolesAllKey)).toBe(true)
       expect(has(calls(h), usersKeys.lists())).toBe(true)
       expect(has(calls(h), usersKeys.detail(ID))).toBe(detail)
     }

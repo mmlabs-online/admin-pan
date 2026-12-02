@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Areas | api, ui |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-11-29 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/44 |
 
 ## Goal
 Show what org-admin-api now returns instead of raw ids or guesses: role definitions carry `assignment_count` and `is_org_owner`; role assignments carry `role_name` and `org_name`; 409 conflicts on role writes carry `details[].reason`, which the UI maps to specific copy.

@@ -32,6 +32,7 @@ import {
   rolesKeys,
 } from '../api/queries'
 import { type RoleDefinition } from '../data/role-schema'
+import { RoleMarkers } from './role-name-cell'
 import { useRoles } from './roles-provider'
 
 type Props = {
@@ -112,6 +113,9 @@ export function RoleHoldersSheet({
           <SheetTitle ref={heading} tabIndex={-1}>
             Assignments of {role.name} ({role.key})
           </SheetTitle>
+          <div className='flex flex-wrap items-center gap-1'>
+            <RoleMarkers role={role} />
+          </div>
           <SheetDescription>
             Who holds this role in {app.name}. One user can be listed once per
             organization and once app-wide, so the count is of assignments, not
@@ -135,7 +139,11 @@ export function RoleHoldersSheet({
           <p role='status' className='text-sm'>
             {notice}
           </p>
-          <p role='status' aria-live='polite' className='sr-only'>
+          <p
+            role='status'
+            aria-live='polite'
+            className='text-sm text-muted-foreground'
+          >
             {q.isSuccess
               ? `${total} ${total === 1 ? 'assignment' : 'assignments'}`
               : ''}
@@ -190,7 +198,7 @@ export function RoleHoldersSheet({
                           </bdi>
                         </TableCell>
                         <TableCell className='break-all whitespace-normal'>
-                          {scopeLabel(h.org_id)}
+                          <bdi>{scopeLabel(h.org_id, h.org_name)}</bdi>
                         </TableCell>
                         <TableCell>
                           {h.expires_at

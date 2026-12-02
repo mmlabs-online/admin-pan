@@ -17,8 +17,48 @@ const REJECTED = 'The API rejected these values.'
 const CHANGED =
   'This role was changed by someone else. Close the dialog and try again.'
 
-// Server text is shown as text only (R6) and cut short.
-const serverText = (e: { message: string }) => e.message.slice(0, 200)
+const UNKNOWN_DELETE =
+  'The API refused to delete this role. Reload the list and try again.'
+const UNKNOWN_PERMISSIONS =
+  'The API refused this permission set. Close the dialog, reload and try again.'
+const REVOKE_FIRST =
+  "Users hold this role, so admin-only permissions can't be added to it. Revoke its assignments, change the permissions, then grant it again."
+
+// 409 `conflict` reasons (org-admin-api service.py ROLE_*_CONFLICT_REASONS).
+// Never the server message on a 409.
+const DELETE_409: Record<string, string> = {
+  system_role: "System roles can't be deleted.",
+  default_role:
+    "This is the app's default role. Choose another default role first.",
+  org_owner_role:
+    "This is the app's org owner role. Choose another org owner role in the app's settings first.",
+  super_admin_role_designated:
+    "This is the app's super-admin role. Clear it in the app's settings first.",
+  role_has_assignments:
+    'Users still hold this role (expired and organization assignments count too). Revoke its assignments first; Assignments in the row menu lists them.',
+  changed_concurrently:
+    'This role changed while it was being deleted, for example someone granted it. Reload the list and try again.',
+}
+const PERMISSIONS_409: Record<string, string> = {
+  default_role_admin_permission:
+    "This is the app's default role, so it can't hold admin-only permissions. Remove them, or choose another default role first.",
+  org_owner_admin_permission:
+    "This is the app's org owner role, so it can't hold admin-only permissions. Remove them, or choose another org owner role first.",
+  default_role_org_permission:
+    "This is the default role of an app that requires organizations, so it can't hold org-scoped permissions. Remove them, or choose another default role first.",
+  role_has_org_permissions:
+    "This is the app's super-admin role, so it can hold app-level permissions only. Remove the org-scoped ones.",
+  wildcard_not_allowed:
+    "This is the app's super-admin role, so it can't hold the app wildcard permission (ending in :*).",
+  super_admin_must_keep_wildcard:
+    'admin:super-admin must keep admin:*. Select it again.',
+  role_has_assignments: REVOKE_FIRST,
+  changed_concurrently: CHANGED,
+}
+const lookup = (table: Record<string, string>, reason: string | undefined) =>
+  reason !== undefined && Object.prototype.hasOwnProperty.call(table, reason)
+    ? table[reason]
+    : null
 
 /** Role-specific 404 first: `fallback`'s 404 text talks about the app. */
 function roleFallback(error: unknown): AppAlert {
@@ -88,16 +128,10 @@ export function roleRenameError(error: unknown): FormError<'name'> {
 /** Maps a failed permission replace to what the dialog shows. */
 export function rolePermissionsError(error: unknown): AppAlert {
   if (isApiError(error, 409)) {
-    if (
-      firstReason(error) === 'role_has_assignments' ||
-      error.code === 'role_has_assignments'
-    )
-      return message(
-        "Users hold this role, so admin-only permissions can't be added to it. Revoke its assignments, change the permissions, then grant it again."
-      )
-    return message(
-      `The API refused this permission set (a default, org owner or super-admin role rule, or a concurrent change): ${serverText(error)}`
-    )
+    if (error.code === 'role_has_assignments') return message(REVOKE_FIRST)
+    const reason = firstReason(error)
+    if (reason === undefined) return message(CHANGED)
+    return message(lookup(PERMISSIONS_409, reason) ?? UNKNOWN_PERMISSIONS)
   }
   if (isApiError(error, 422)) {
     if (error.code === 'unprocessable') {
@@ -119,10 +153,11 @@ export function rolePermissionsError(error: unknown): AppAlert {
 
 /** Maps a failed delete to what the confirm dialog shows. */
 export function roleDeleteError(error: unknown): AppAlert {
-  if (isApiError(error, 409))
-    return message(
-      `This role can't be deleted: it is a system role, the app's default or org owner role, or users still hold it. API: ${serverText(error)}`
-    )
+  if (isApiError(error, 409)) {
+    const reason = firstReason(error)
+    if (reason === undefined) return message(CHANGED)
+    return message(lookup(DELETE_409, reason) ?? UNKNOWN_DELETE)
+  }
   if (isUnknownOutcome(error))
     return message("We couldn't confirm the delete. Check the list.")
   return roleFallback(error)

@@ -83,7 +83,7 @@ describe('RolesTable', () => {
     await expect.element(member.getByText('1 permissions')).toBeVisible()
     const owner = table.getByRole('row').filter({ hasText: 'calechip:owner' })
     await expect.element(owner.getByText('System')).toBeVisible()
-    await expect.element(owner.getByText('Org owner')).toBeVisible()
+    await expect.element(owner.getByText('Org owner role')).toBeVisible()
     await userEvent.click(screen.getByRole('combobox', { name: 'App' }))
     await userEvent.click(screen.getByRole('option', { name: /Stoktok/ }))
     const operator = screen
@@ -92,6 +92,45 @@ describe('RolesTable', () => {
       .filter({ hasText: 'stoktok:operator' })
     await expect.element(operator.getByText('Yes')).toBeVisible()
     await expect.element(operator.getByText('2 permissions')).toBeVisible()
+  })
+
+  it('Assignments column shows assignment_count per row (calechip:owner 3, calechip:member 0)', async () => {
+    const { client } = fakeApi(rolesServer(noWrite))
+    const screen = await renderRoles(client)
+    const table = screen.getByRole('table', { name: 'Roles of Calechip' })
+    await expect
+      .element(table.getByRole('columnheader', { name: 'Assignments' }))
+      .toBeVisible()
+    const owner = table.getByRole('row').filter({ hasText: 'calechip:owner' })
+    await expect
+      .element(owner.getByRole('cell', { name: '3', exact: true }))
+      .toBeVisible()
+    const member = table.getByRole('row').filter({ hasText: 'calechip:member' })
+    await expect
+      .element(member.getByRole('cell', { name: '0', exact: true }))
+      .toBeVisible()
+  })
+
+  it('Org owner role badge comes from is_org_owner, not app.org_owner_role_id', async () => {
+    const { client } = fakeApi(
+      rolesServer(noWrite, {
+        roles: (k) =>
+          k === 'calechip'
+            ? ROLES.calechip.map((r) => ({
+                ...r,
+                is_org_owner: r.key === 'calechip:member',
+              }))
+            : [],
+      })
+    )
+    const screen = await renderRoles(client)
+    const table = screen.getByRole('table', { name: 'Roles of Calechip' })
+    const member = table.getByRole('row').filter({ hasText: 'calechip:member' })
+    await expect.element(member.getByText('Org owner role')).toBeVisible()
+    const owner = table.getByRole('row').filter({ hasText: 'calechip:owner' })
+    await expect
+      .element(owner.getByText('Org owner role'))
+      .not.toBeInTheDocument()
   })
 
   it("empty: 'No roles in Legacy yet.'", async () => {
@@ -352,7 +391,9 @@ describe('RolesTable', () => {
     await userEvent.click(
       await screen.getByRole('button', { name: 'Actions for calechip:owner' })
     )
-    await expect.element(screen.getByText('Org owner role')).toBeVisible()
+    await expect
+      .element(screen.getByText("The app's org owner role can't be deleted"))
+      .toBeVisible()
   })
 
   it("row actions use the row's API id in the path; the trigger is labelled 'Actions for {key}'", async () => {

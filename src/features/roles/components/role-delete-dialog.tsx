@@ -19,7 +19,8 @@ type RoleDeleteDialogProps = {
 
 // DELETE /api/v1/apps/{key}/roles/{role_id} — admin:roles:manage. The API
 // refuses system, default and org owner roles and roles that users hold (409
-// `conflict`, shown inline). Never optimistic (R9).
+// `conflict`, reason shown inline). `assignment_count` only adds an advisory
+// hint (a snapshot; the API decides). Never optimistic (R9).
 export function RoleDeleteDialog({
   app,
   currentRow,
@@ -67,6 +68,8 @@ export function RoleDeleteDialog({
           {currentRow.key}) from {app.name}? This can&apos;t be undone. The API
           refuses if it is a system, default or org owner role, or if users hold
           it.
+          {currentRow.assignment_count > 0 &&
+            ` ${currentRow.assignment_count} ${currentRow.assignment_count === 1 ? 'assignment still uses' : 'assignments still use'} this role, expired and organization ones included. The API refuses to delete a role that has assignments; revoke them first.`}
         </p>
       }
       confirmText='Delete'

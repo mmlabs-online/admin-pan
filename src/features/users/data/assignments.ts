@@ -58,7 +58,15 @@ export function zoneLabel(): string {
 }
 
 /** App-wide, an organization name, or the id when the name is unknown. */
-export function scopeLabel(orgId: string | null, orgName?: string): string {
+export function scopeLabel(
+  orgId: string | null,
+  orgName?: string | null
+): string {
   if (orgId === null) return 'App-wide'
   return orgName ?? `Organization ${orgId}`
+}
+
+/** The role's display name, or its key when the name is empty. */
+export function roleLabel(a: { role_name: string; role_key: string }): string {
+  return a.role_name || a.role_key
 }

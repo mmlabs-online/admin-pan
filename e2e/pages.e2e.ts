@@ -294,6 +294,15 @@ test('roles: calechip by default; switch to stoktok; permissions dialog and dele
   await signIn('/roles')
   await expect(heading(page, 'Roles')).toBeVisible()
   await expect(page.getByText('calechip:member')).toBeVisible()
+  // The owner marker and the count come from the API fields.
+  const ownerRow = page.getByRole('row', { name: /calechip:owner/ })
+  await expect(ownerRow.getByText('Org owner role')).toBeVisible()
+  await expect(
+    page.getByRole('row', { name: /calechip:member/ }).getByRole('cell', {
+      name: '2',
+      exact: true,
+    })
+  ).toBeVisible()
 
   await page.getByRole('combobox', { name: 'App' }).click()
   await page.getByRole('option', { name: 'Stoktok (stoktok)' }).click()
@@ -318,6 +327,7 @@ test('roles: calechip by default; switch to stoktok; permissions dialog and dele
   await page.getByRole('menuitem', { name: /Delete/ }).click()
   const confirm = page.getByRole('alertdialog')
   await expect(confirm).toContainText('stoktok:operator')
+  await expect(confirm).toContainText('1 assignment still uses this role')
   await expectNoSeriousA11y(page, 'roles-delete-confirm')
   await confirm.getByRole('button', { name: 'Cancel' }).click()
   await expect(confirm).toBeHidden()

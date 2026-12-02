@@ -63,6 +63,28 @@ const many = (n: number): Assignment[] =>
     assignment({ id: `e0000000-0000-4000-8000-${String(i).padStart(12, '0')}` })
   )
 
+describe('UserRoleAssignments names', () => {
+  it("Role cell shows role_name with the key; Scope shows org_name; null org_name -> 'Organization <id>'; one GET only", async () => {
+    const { client, seen } = fakeApi(
+      assignmentsServer({
+        assignments: [
+          assignment({ org_id: ORG, org_name: 'Acme Corp' }),
+          assignment({ id: A2, org_id: 'o-gone', org_name: null }),
+        ],
+      })
+    )
+    const screen = await renderAssignments(client)
+    await expect.element(screen.getByText('Acme Corp')).toBeVisible()
+    await expect.element(screen.getByText('Organization o-gone')).toBeVisible()
+    await expect
+      .element(
+        screen.getByRole('cell', { name: /Viewer\s*stoktok:viewer/ }).first()
+      )
+      .toBeVisible()
+    expect(seen.map((r) => path(r))).toEqual([ASSIGNMENTS])
+  })
+})
+
 describe('UserRoleAssignments states', () => {
   it('loading shows a status', async () => {
     const { client } = fakeApi(() => new Promise<Response>(() => {}))

@@ -554,8 +554,8 @@ describe('RoleAssignDialog, errors', () => {
   it('409, 404 and a network failure show fixed alerts; nothing is retried', async () => {
     const cases: [() => Response | Promise<Response>, string][] = [
       [
-        () => apiError(409, 'conflict'),
-        'This user already has this role in this scope',
+        () => apiError(409, 'conflict', [{ reason: 'assignment_exists' }]),
+        'This user already holds this role in this scope',
       ],
       [() => apiError(404, 'not_found'), 'This user no longer exists.'],
       [

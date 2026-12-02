@@ -354,7 +354,8 @@ function useAssignmentMutationOptions<TVars extends AssignmentVars>(
     void queryClient.invalidateQueries({ queryKey })
   const refetchAssignments = ({ userId, app }: AssignmentVars) => {
     invalidate(usersKeys.roleAssignmentsAll(userId))
-    invalidate(rolesKeys.holdersOf(app))
+    // The roles list, role detail and holders (assignment_count).
+    invalidate(rolesKeys.all(app))
     // The Access column of the list shows these assignments.
     invalidate(usersKeys.lists())
   }

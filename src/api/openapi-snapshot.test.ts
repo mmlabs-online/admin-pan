@@ -8,8 +8,13 @@ type Op = {
     content: { 'application/json': { schema: { properties?: object } } }
   }
 }
+type Schema = {
+  required?: string[]
+  properties?: Record<string, { type?: string; anyOf?: { type?: string }[] }>
+}
 type Spec = {
   paths: Record<string, Record<string, Op>>
+  components: { schemas: Record<string, Schema> }
 }
 const spec = JSON.parse(raw) as Spec
 
@@ -61,6 +66,21 @@ describe('openapi snapshot', () => {
       )
       expect(header, `${method} ${path}`).toBeDefined()
       expect(header!.required).not.toBe(true)
+    }
+  })
+
+  it('role read schemas carry assignment_count, is_org_owner, role_name, org_name as required', () => {
+    const { schemas } = spec.components
+    expect(schemas.RoleDefinitionRead.required).toEqual(
+      expect.arrayContaining(['assignment_count', 'is_org_owner', 'is_default'])
+    )
+    for (const name of ['AssignmentRead', 'RoleHolderRead']) {
+      const s = schemas[name]
+      expect(s.required, name).toEqual(
+        expect.arrayContaining(['role_name', 'org_name'])
+      )
+      expect(s.properties!.role_name.type).toBe('string')
+      expect(s.properties!.org_name.anyOf).toContainEqual({ type: 'null' })
     }
   })
 })

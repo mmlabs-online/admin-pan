@@ -3,8 +3,7 @@ import { type RoleDefinition } from '../data/role-schema'
 import { RoleNameCell } from './role-name-cell'
 import { RolesRowActions } from './roles-row-actions'
 
-// No Assignments column: the API has no assignment count (R1). No sorting:
-// the list endpoint has no `sort` (order is fixed by key).
+// No sorting: the list endpoint has no `sort` (order is fixed by key).
 export const rolesColumns: ColumnDef<RoleDefinition>[] = [
   {
     accessorKey: 'key',
@@ -22,6 +21,11 @@ export const rolesColumns: ColumnDef<RoleDefinition>[] = [
     id: 'permissions',
     header: 'Permissions',
     cell: ({ row }) => `${row.original.permissions.length} permissions`,
+  },
+  {
+    id: 'assignments',
+    header: 'Assignments',
+    cell: ({ row }) => row.original.assignment_count,
   },
   {
     id: 'privileged',

@@ -3,19 +3,18 @@ import { useQuery } from '@tanstack/react-query'
 import { type ApiClient } from '@/api'
 import { toast } from 'sonner'
 import {
-  useActionPermission,
   usePermissionSource,
   useSelfUserId,
 } from '@/context/permission-provider'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ForbiddenPanel } from '@/components/forbidden-panel'
 import { ADMIN_APP_KEY } from '@/features/apps/data/app-schema'
-import { organizationQueryOptions } from '@/features/organizations/api/queries'
 import { roleDefinitionQueryOptions } from '@/features/roles/api/queries'
 import { SUPER_ADMIN_ROLE_KEY } from '@/features/roles/data/role-schema'
 import { useRevokeAssignmentMutation } from '../api/queries'
 import {
   assignmentEffect,
+  roleLabel,
   scopeLabel,
   type Assignment,
 } from '../data/assignments'
@@ -32,8 +31,8 @@ type Props = {
 }
 
 // DELETE /api/v1/users/{id}/role-assignments/{assignment_id} — admin:roles:assign.
-// Never optimistic (R9). The role and org names are looked up without blocking:
-// a failed lookup falls back to the key or id. No email in the toast (R5).
+// Never optimistic (R9). The role and org names come with the assignment; the
+// role is fetched only for `privileged`. No email in the toast (R5).
 export function RoleAssignmentRevokeDialog({
   api,
   user,
@@ -49,14 +48,9 @@ export function RoleAssignmentRevokeDialog({
   const inFlight = useRef(false)
   const source = usePermissionSource()
   const selfId = useSelfUserId()
-  const orgsPermission = useActionPermission('organizations.view')
   const roleQ = useQuery(
     roleDefinitionQueryOptions(assignment.app, assignment.role_id, api)
   )
-  const orgQ = useQuery({
-    ...organizationQueryOptions(assignment.org_id ?? '', api),
-    enabled: assignment.org_id !== null && orgsPermission !== 'denied',
-  })
   const role = roleQ.data
   const needsWildcard =
     !!role?.privileged && source.check('admin:*') === 'denied'
@@ -109,10 +103,10 @@ export function RoleAssignmentRevokeDialog({
       title={`Revoke ${assignment.role_key}?`}
       desc={
         <>
-          Revoke <bdi>{role?.name ?? assignment.role_key}</bdi> (
-          {assignment.role_key}) in {assignment.app} from{' '}
-          <bdi>{userLabel(user)}</bdi> (<bdi>{user.email}</bdi>) — scope:{' '}
-          <bdi>{scopeLabel(assignment.org_id, orgQ.data?.name)}</bdi>?{' '}
+          Revoke <bdi>{roleLabel(assignment)}</bdi> ({assignment.role_key}) in{' '}
+          {assignment.app} from <bdi>{userLabel(user)}</bdi> (
+          <bdi>{user.email}</bdi>) — scope:{' '}
+          <bdi>{scopeLabel(assignment.org_id, assignment.org_name)}</bdi>?{' '}
           {assignmentEffect(assignment.app)}
           {assignment.role_key === SUPER_ADMIN_ROLE_KEY &&
             ' The API refuses to revoke the last active super admin.'}
