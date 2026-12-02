@@ -7,7 +7,7 @@
 | Areas | api, ui, ux, auth, security, a11y |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/45 |
 
 ## Goal
 Let staff triage the bug reports end users send from mmlabs apps: find them, read one, mark it done or reopen it, and keep a staff-only note.
