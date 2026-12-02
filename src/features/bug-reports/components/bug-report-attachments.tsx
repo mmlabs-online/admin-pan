@@ -36,6 +36,13 @@ export function BugReportAttachments({ reportId, attachments, api }: Props) {
       <h3 id={headingId} className='font-semibold'>
         Images
       </h3>
+      <div role='status' className='sr-only'>
+        {slot?.status === 'loading'
+          ? 'Loading image…'
+          : slot?.status === 'ready'
+            ? 'Image loaded'
+            : ''}
+      </div>
       <ul className='space-y-3'>
         {attachments.map((a, i) => {
           const n = i + 1
@@ -52,7 +59,7 @@ export function BugReportAttachments({ reportId, attachments, api }: Props) {
             open?.status === 'error' ? attachmentError(open.error) : null
           return (
             <li key={a.id} className='space-y-2 text-sm'>
-              <div className='flex items-center justify-between gap-2'>
+              <div className='flex flex-wrap items-center justify-between gap-2'>
                 <span>
                   {label} · {size}
                 </span>
@@ -75,7 +82,7 @@ export function BugReportAttachments({ reportId, attachments, api }: Props) {
               {open && (
                 <div id={panelId}>
                   {open.status === 'loading' ? (
-                    <p role='status'>Loading image…</p>
+                    <p aria-hidden='true'>Loading image…</p>
                   ) : open.status === 'ready' ? (
                     <img
                       src={open.url}
@@ -95,7 +102,17 @@ export function BugReportAttachments({ reportId, attachments, api }: Props) {
                     <div role='alert' className='space-y-2'>
                       <p>{alert.text}</p>
                       {alert.retry && (
-                        <Button size='sm' onClick={() => view(a)}>
+                        <Button
+                          size='sm'
+                          onClick={(e) => {
+                            // The Retry button unmounts: keep focus on the row toggle.
+                            e.currentTarget
+                              .closest('li')
+                              ?.querySelector<HTMLElement>('[aria-expanded]')
+                              ?.focus()
+                            view(a)
+                          }}
+                        >
                           Retry
                         </Button>
                       )}

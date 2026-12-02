@@ -162,22 +162,31 @@ describe('BugReportAttachments', () => {
     expect(img(screen).elements()).toHaveLength(0)
   })
 
-  it('a response that arrives after unmount or Cancel creates no URL', async () => {
-    const u = urls()
-    let release!: () => void
-    const held = new Promise<void>((r) => (release = r))
-    const { screen, api } = await show([ATT_PNG], async () => {
-      await held
-      return imageResponse(IMAGE_BYTES['image/png'], 'image/png')
-    })
-    await viewBtn(screen).click()
-    await screen.getByRole('button', { name: 'Cancel loading image 1' }).click()
-    release()
-    await vi.waitFor(() => expect(api.contentGets()).toHaveLength(1))
-    await new Promise((r) => setTimeout(r, 50))
-    expect(u.created).toHaveLength(0)
-    expect(img(screen).elements()).toHaveLength(0)
-  })
+  it.each(['cancel', 'unmount'])(
+    'a response that arrives after %s creates no URL',
+    async (how) => {
+      const u = urls()
+      let release!: () => void
+      const held = new Promise<void>((r) => (release = r))
+      const { screen, api } = await show([ATT_PNG], async () => {
+        await held
+        return imageResponse(IMAGE_BYTES['image/png'], 'image/png')
+      })
+      await viewBtn(screen).click()
+      if (how === 'cancel') {
+        await screen
+          .getByRole('button', { name: 'Cancel loading image 1' })
+          .click()
+      } else {
+        await screen.unmount()
+      }
+      release()
+      await vi.waitFor(() => expect(api.contentGets()).toHaveLength(1))
+      await new Promise((r) => setTimeout(r, 50))
+      expect(u.created).toHaveLength(0)
+      if (how === 'cancel') expect(img(screen).elements()).toHaveLength(0)
+    }
+  )
 
   it.each(['attachment_unavailable', 'not_found'])(
     '404 %s shows "Attachment unavailable" with no Retry',
@@ -205,6 +214,9 @@ describe('BugReportAttachments', () => {
       .element(screen.getByRole('alert'))
       .toHaveTextContent(/storage is unavailable right now/)
     await screen.getByRole('button', { name: 'Retry' }).click()
+    await expect
+      .element(screen.getByRole('button', { name: /image 1/ }))
+      .toHaveFocus()
     await expect
       .element(img(screen))
       .toHaveAttribute('src', expect.stringMatching(/^blob:/))

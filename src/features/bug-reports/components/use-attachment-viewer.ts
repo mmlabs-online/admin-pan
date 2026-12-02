@@ -22,6 +22,8 @@ export type ViewerSlot =
 export function useAttachmentViewer(reportId: string, api: ApiClient) {
   const [slot, setSlot] = useState<ViewerSlot>(null)
   const ctrl = useRef<AbortController | null>(null)
+  // Every created URL until revoked, so an unmount before commit cannot leak one.
+  const live = useRef(new Set<string>())
   const m = useMutation({
     mutationFn: ({
       attachment,
@@ -47,11 +49,9 @@ export function useAttachmentViewer(reportId: string, api: ApiClient) {
         {
           onSuccess: (blob) => {
             if (c.signal.aborted) return
-            setSlot({
-              id: a.id,
-              status: 'ready',
-              url: URL.createObjectURL(blob),
-            })
+            const url = URL.createObjectURL(blob)
+            live.current.add(url)
+            setSlot({ id: a.id, status: 'ready', url })
           },
           onError: (error) => {
             if (c.signal.aborted) return
@@ -71,11 +71,18 @@ export function useAttachmentViewer(reportId: string, api: ApiClient) {
   const url = slot?.status === 'ready' ? slot.url : undefined
   useEffect(
     () => () => {
-      if (url) URL.revokeObjectURL(url)
+      if (url && live.current.delete(url)) URL.revokeObjectURL(url)
     },
     [url]
   )
-  useEffect(() => () => ctrl.current?.abort(), [])
+  useEffect(() => {
+    const urls = live.current
+    return () => {
+      ctrl.current?.abort()
+      urls.forEach((u) => URL.revokeObjectURL(u))
+      urls.clear()
+    }
+  }, [])
 
   return { slot, view, hide }
 }

@@ -41,3 +41,21 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: about +270 / -4 lines tracked, plus ~5 new files.
+
+## Attempt 2 (REWORK)
+
+Fixed: review Issue 1 (blob URL leak on unmount before commit), Issue 2 (unmount leak-guard test), a11y 1 (focus lost on Retry), a11y 2 (always-mounted status region), a11y 4 (added `flex-wrap`, trivial). a11y 3 (toggle name/aria-expanded) not changed: it was accepted in the plan and tests pin the names.
+
+Changes (all in `src/features/bug-reports/components/`):
+- `use-attachment-viewer.ts`: a `Set` ref tracks every created URL; the `[url]` cleanup and the unmount effect revoke through it, so each URL is revoked once and none leaks.
+- `bug-report-attachments.tsx`: always-mounted `sr-only` `role=status` region ("Loading image…" / "Image loaded"); the visible loading text is `aria-hidden`; Retry moves focus to the row toggle before the view reloads; row has `flex-wrap`.
+- `bug-report-attachments.test.tsx`: the "after unmount or Cancel" test is now `it.each(['cancel','unmount'])`; Retry test asserts focus lands on the toggle. The existing revoke test is unchanged.
+
+Checks (PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium):
+- typecheck, lint, format:check: clean
+- pnpm test run 1: Test Files 140 passed (140), Tests 1334 passed (1334)
+- pnpm test run 2: Test Files 140 passed (140), Tests 1334 passed (1334)
+- pnpm test run 3: Test Files 140 passed (140), Tests 1334 passed (1334)
+- pnpm build: built OK
+
+Out-of-plan files: none. Follow-ups: none new.
