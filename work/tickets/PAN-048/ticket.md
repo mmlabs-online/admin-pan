@@ -2,12 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Areas | api, ui, ux, auth, security, a11y |
 | Attempts | 0 |
 | Created | 2026-11-30 |
 | PR | — |
+| Gate | none |
+| Claimed by | claude@2026-12-02T10:18Z |
 
 ## Goal
 Show super admins what is live and what was released for every app and environment.
@@ -30,3 +32,5 @@ PAN-041; PAN-046 (target of the bug-report link); org-admin-api ADM-033, ADM-034
 ## Notes / answers from owner
 - 2026-11-30 (owner): create this ticket, P2, after PAN-041.
 - The screen stays empty until app and deployment workflows report releases; admin-pan's own `release.yml` does not yet.
+
+## Handoff
