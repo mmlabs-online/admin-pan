@@ -45,3 +45,21 @@ No 🔴 blockers.
 - The sheet closing while an image is open is handled by unmount cleanup. Check that focus returns to the table row trigger (existing sheet behaviour, outside this diff).
 
 **Verdict:** REWORK-optional. There are no WCAG blockers, but fix 🟡 1 and 2 (focus loss on Retry, unannounced loading and ready states) before merge, and 🟡 3 and 4 as should-fix.
+
+## Attempt 2
+
+PAN-047 a11y review, attempt 2 (commit d1ccfb6). This was a code read only. I did not run axe, a screen reader or a zoom test.
+
+**Attempt-1 findings**
+- 🟡1 Retry focus (2.4.3): fixed. bug-report-attachments.tsx:107-113 moves focus to the row's `[aria-expanded]` toggle before `view(a)`. The toggle stays mounted during loading. test.tsx:216-219 asserts the focus. The inline forbidden panel has no Retry button (forbidden-panel.tsx:26-34 ignores `onRetry`), so the `onRetry={() => view(a)}` prop passed at line 99 does nothing and creates no focus problem.
+- 🟡2 Status region (4.1.3): fixed. bug-report-attachments.tsx:39-45 is an always-mounted `role='status'` `sr-only` div. It reads "Loading image…", then "Image loaded", then clears. The visible loading `<p>` is `aria-hidden`, so there is no double announcement. Errors still use `role='alert'`. The text does not name the image number, which is a minor 💭 and not a blocker.
+- 🟡3 Name change plus `aria-expanded` (4.1.2): not changed. The name still goes "View image…" → "Cancel loading image n" → "Hide image n" (lines 53-57) while `aria-expanded` flips. `aria-expanded` is also true during loading, before the panel has content. This is still 🟡 should-fix, and it is not a WCAG fail because the name stays equal to the visible text.
+- 🟡4 Reflow (1.4.10): partly fixed. The row now has `flex-wrap gap-2` (line 62), so the meta text and the button wrap onto separate lines. The button is still `whitespace-nowrap shrink-0` (button.tsx:7). The label "View image 1 of 3 (JPEG, 120 KB)" is about 250px wide. That is borderline at a 320px viewport inside the sheet padding. A longer label such as "Cancel loading image 12" is shorter, so only the idle label matters. This is 🟡. Add `h-auto whitespace-normal text-left` to the toggle, or confirm at 320px.
+
+**New findings:** none. No 🔴.
+
+**Follow-ups**
+- Add axe on the open sheet once PAN-023 lands.
+- Run a manual check at 320px width.
+
+**Verdict:** PASS with 🟡. There are no WCAG blockers. The two attempt-1 should-fix items (1 and 2) are resolved. 🟡3 and 🟡4 remain as non-blocking polish.
