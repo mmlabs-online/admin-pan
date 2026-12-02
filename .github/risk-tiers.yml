@@ -1,0 +1,27 @@
+# PR risk tiers for admin-pan (spaceM CLAUDE.md §7). Written by /apply-kit; Ming reviews every change.
+# Precedence: high > low > default. Globs use gitignore syntax.
+# High = money calculations, secrets handling, production deploy config, mail sending, DB migrations.
+# Keep `high:` in sync with "High paths" in .claude/loop.config.md (that list drives the plan-approval gate).
+# admin-pan has no DB, money or mail; its High paths are the release/image pipeline and token handling.
+version: 1
+default: medium
+high:
+  # This file sets the merge rules for every later PR
+  - ".github/risk-tiers.yml"
+  # Release and deploy pipeline, production image (CSP and security headers live in nginx/)
+  - ".github/workflows/release*"
+  - ".github/workflows/deploy*"
+  - "Dockerfile"
+  - "nginx/**"
+  # Token handling (R3) and the vendored auth library
+  - "src/api/auth-client.ts"
+  - "src/api/public-auth.ts"
+  - "src/stores/auth-store*"
+  - "vendor/**"
+# Agent rules (CLAUDE.md, .claude/**) stay medium on purpose: never auto-merged without Ming's "cho merge".
+low:
+  - "docs/**"
+  - "work/**"
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "e2e/**"
