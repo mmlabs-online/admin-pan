@@ -98,3 +98,52 @@ None were given to the reviewer. No `security-review.md` or `a11y-review.md` was
 ### Security / a11y blockers (added by orchestrator)
 The reviewer's PASS becomes **REWORK** because `a11y-review.md` (Attempt 1) has a 🔴:
 - **Note validation error is not announced and focus does not move** (WCAG 3.3.1 / 4.1.3, R10). `bug-report-note.tsx:74-81` sets `fieldError` on a failed `noteSchema`, but the error `<p>` (`:132-136`) has no `role` and focus stays on Save, so keyboard and screen-reader users get no feedback. The server-side `invalid` path (`failure.kind === 'invalid'`) has the same problem. Fix: focus the textarea after setting the error and/or give the error `role='alert'`; add a test asserting the alert or focus.
+
+## Attempt 2 — 2026-12-02
+Verdict: PASS
+
+### Checks (run by reviewer)
+- pnpm typecheck: clean (`tsc -b`, exit 0)
+- pnpm lint: clean (`eslint .`, no output)
+- pnpm format:check: "All matched files use Prettier code style!"
+- pnpm test (`PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium`): Test Files 138 passed (138), Tests 1282 passed (1282). This matches impl-log.md Attempt 2 (+4 tests from the new PII `it.each`).
+- pnpm build: "built in 964ms"
+- pnpm e2e: not planned
+
+### Acceptance criteria
+AC1–AC5: evidence from Attempt 1 still holds. The rework commit (2965155) touches only `bug-report-note.tsx` and two test files, and every test named in Attempt 1 still passes.
+- [x] AC1 (write permission, disabled with reason, 403 inline): unchanged, see Attempt 1.
+- [x] AC2 (confirmation, not optimistic, If-Match, 412 keeps note + Reload, no ETag means no PATCH): unchanged. The per-call `onError` added at `bug-report-note.tsx:83-91` only moves focus. It still sends `s.baseEtag` and adds no retry.
+- [x] AC3 (invalidate + announce): unchanged.
+- [x] AC4 (edit/clear note, 1–5000 chars, control chars rejected): unchanged. The validation error is now also announced (see below).
+- [x] AC5 (tests for all states): unchanged, plus new tests for the a11y fix and the PII check.
+
+### Issues
+#### Issue 1 — 🟡 should-fix (non-blocking) — the new PII `it.each` may check before the outcome renders
+- **Where**: `src/features/bug-reports/components/bug-report-detail-sheet.test.tsx:375-377`
+- **Expected**: The live regions, toasts and title are read after the outcome renders (success announcement, 412 alert, 403 panel, 404 alert).
+- **Actual**: The test waits for `patches().length + gets().length > 1`. The initial GET plus the PATCH meet that as soon as the request is sent, so the check can run before the result renders and pass trivially. The copy is fixed text (`data/errors.ts`), so this is about test strength, not a known leak.
+- **Fix instruction** (if this area is touched again): before collecting `live`, wait for each case's visible result, e.g. `expect.element(screen.getByRole('alert'))` for 412/404, the forbidden panel text for 403, and the status-region text for success.
+
+#### Carried from Attempt 1 (still open, non-blocking)
+- Issue 1 (three extra note tests) is not done; impl-log lists it under "Not done".
+- appsec Attempt 2 🟡: the status-dialog test that refetches while the dialog is open and checks `If-Match: "1"` is not added. impl-log points to `bug-report-status-dialog.test.tsx › sends the ETag captured at open, not a later one`, which covers the captured-ETag behaviour.
+
+### Rules R1–R11
+No violations found. The rework adds no HTTP, storage or URL state. The new `role='alert'` paragraph renders only fixed zod or `data/errors.ts` copy as React text (R5/R6). The 422 test still asserts that server text is absent.
+
+### Security / a11y blockers
+The Attempt 1 blocker is fixed: **note validation error not announced and focus not moved** (WCAG 3.3.1 / 4.1.3, R10).
+- Client validation: `bug-report-note.tsx:78-81` calls `areaRef.current?.focus()` after `setFieldError`.
+- Server `invalid` (422): `bug-report-note.tsx:85-89` uses a per-call `onError` that focuses the textarea when `bugReportActionError(error, 'note').kind === 'invalid'`.
+- `bug-report-note.tsx:139-145`: the error `<p>` has `role='alert'`. `aria-invalid` and `aria-describedby` are unchanged and correct.
+- Tests: `bug-report-note.test.tsx` blank-draft test (`:48-51`) and 422 test (`:155-158`) assert the `role=alert` text and that `document.activeElement` is the textarea. Both pass.
+- `a11y-review.md` Attempt 2: PASS, no 🔴. `security-review.md` Attempt 2: PASS, no 🔴.
+
+### Nits (do not block)
+- Attempt 1 nits still apply (404 test name, no announcement on ClearNoteDialog Reload, unconfirmed-save banner copy, dialog unmount when a refetch fails).
+- Some screen readers may read the field error twice, from focus plus `role=alert`. This is harmless.
+
+### Follow-ups (out of scope)
+- The a11y Attempt 1/2 🟡 items 2–6: Save/Cancel `disabled` while pending, Esc guard vs the X button, focus after Clear-note cancel, `setTimeout(0)` focus restoration, and the success announcement while the sheet is `aria-hidden`.
+- Same as Attempt 1: discard-draft confirmation, move `isUnknownOutcome` to `src/lib/`, org-admin-api blank `If-Match` → 412/428 and `ETag` on 412 in OpenAPI, Cloudflare strong-ETag check before release.
