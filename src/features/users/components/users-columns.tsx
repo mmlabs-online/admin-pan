@@ -5,6 +5,7 @@ import { LongText } from '@/components/long-text'
 import { formatDate } from '../data/data'
 import { type User } from '../data/schema'
 import { DataTableRowActions } from './data-table-row-actions'
+import { UserAccessCell } from './user-access-cell'
 import { UserStatusBadge } from './user-status-badge'
 
 export const usersColumns: ColumnDef<User>[] = [
@@ -45,6 +46,15 @@ export const usersColumns: ColumnDef<User>[] = [
     cell: ({ row }) => <UserStatusBadge status={row.original.status} />,
     enableHiding: false,
     enableSorting: false,
+  },
+  {
+    id: 'access',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title='Access' />
+    ),
+    cell: ({ row }) => <UserAccessCell user={row.original} />,
+    enableSorting: false,
+    meta: { className: 'min-w-48 max-w-80 whitespace-normal' },
   },
   {
     accessorKey: 'email_verified_at',

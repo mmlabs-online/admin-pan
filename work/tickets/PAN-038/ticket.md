@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Areas | api, ui, a11y |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-11-30 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/43 |
 
 ## Goal
 Show each user's current access (active role assignments per app, with role keys and scope) in a read-only column on `/users`, loaded with the list page itself, never one request per row.

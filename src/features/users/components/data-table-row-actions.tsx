@@ -20,7 +20,7 @@ type DataTableRowActionsProps = {
 }
 
 export function DataTableRowActions({ row }: DataTableRowActionsProps) {
-  const { setOpen, setCurrentRow } = useUsers()
+  const { setOpen, setCurrentRow, openView } = useUsers()
   const user = row.original
   const isActive = user.status === 'active'
   const selfId = useSelfUserId()
@@ -43,12 +43,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end' className='w-40'>
           <Can action='users.view'>
-            <DropdownMenuItem
-              onClick={() => {
-                setCurrentRow(user)
-                setOpen('view')
-              }}
-            >
+            <DropdownMenuItem onClick={() => openView(user)}>
               View details
               <DropdownMenuShortcut>
                 <Eye size={16} />

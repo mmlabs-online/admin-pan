@@ -139,6 +139,7 @@ test('users: server-side email filter, disable dialog cancels without PATCH', as
     offset: 0,
     email: fragment,
     email_match: 'contains',
+    include: ['access'],
   })
   expect(
     api.calls.some(
@@ -749,4 +750,75 @@ test('sidebar lists every main page', async ({ page, signIn }) => {
   }
   await page.getByRole('link', { name: 'Users', exact: true }).first().click()
   await expect(heading(page, 'Users')).toBeVisible()
+})
+
+test('users access column: one search with include access and no role-assignments GET; No roles for ada; cy shows 3 chips and "+1 more" (axe) that opens its sheet at Apps & roles; assign stoktok:viewer to ada -> row shows it without reload; revoke -> No roles', async ({
+  page,
+  api,
+  signIn,
+}) => {
+  await signIn('/users')
+  await expect(heading(page, 'Users')).toBeVisible()
+  const ada = page.getByRole('row', { name: /ada@people\.e2e\.test/ })
+  const cy = page.getByRole('row', { name: /cy@people\.e2e\.test/ })
+  await expect(ada).toContainText('No roles')
+  await expect(cy.getByRole('listitem')).toHaveText([
+    'admin:super-admin · App-wide',
+    'calechip:member · 2 orgs',
+    'calechip:owner · 1 org',
+  ])
+  const searches = api.calls.filter(
+    (c) => c.method === 'POST' && c.path === '/api/v1/users/search'
+  )
+  expect(searches).toHaveLength(1)
+  expect((searches[0].body as { include?: unknown }).include).toEqual([
+    'access',
+  ])
+  expect(api.calls.some((c) => c.path.includes('/role-assignments'))).toBe(
+    false
+  )
+  await expectNoSeriousA11y(page, 'users-access')
+
+  const more = cy.getByRole('button', { name: /^\+1 more/ })
+  await more.focus()
+  await page.keyboard.press('Enter')
+  const sheet = page.getByRole('dialog')
+  await expect(
+    sheet.getByRole('heading', { name: 'Apps & roles' })
+  ).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(more).toBeFocused()
+
+  await page
+    .getByRole('button', { name: /Open actions for ada@people\.e2e\.test/ })
+    .click()
+  await page.getByRole('menuitem', { name: /View details/ }).click()
+  await sheet.getByRole('button', { name: 'Assign role' }).click()
+  const assign = page.getByRole('dialog', { name: /Assign a role to/ })
+  await assign.getByRole('combobox', { name: 'App' }).click()
+  await page.getByRole('option', { name: /Stoktok/ }).click()
+  await assign.getByRole('combobox', { name: 'Role' }).click()
+  await page.getByRole('option', { name: /Viewer \(stoktok:viewer\)/ }).click()
+  await assign.getByRole('button', { name: 'Grant role' }).click()
+  await expect(assign).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(ada).toContainText('stoktok:viewer · App-wide')
+
+  await page
+    .getByRole('button', { name: /Open actions for ada@people\.e2e\.test/ })
+    .click()
+  await page.getByRole('menuitem', { name: /View details/ }).click()
+  await sheet
+    .getByRole('button', { name: 'Revoke stoktok:viewer in stoktok' })
+    .click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Revoke role' })
+    .click()
+  await expect(sheet.getByText('No role assignments.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(ada).toContainText('No roles')
 })

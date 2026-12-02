@@ -114,6 +114,8 @@ export function toUsersSearchBody({
     offset,
     ...(email ? { email, email_match: 'contains' as const } : {}),
     ...(status ? { status } : {}),
+    // Constant, so the cache key cannot drift from the request.
+    include: ['access'],
   }
 }
 
@@ -127,7 +129,10 @@ export function usersListQueryOptions(
     queryKey: usersKeys.list(params),
     queryFn: async ({
       signal,
-    }): Promise<components['schemas']['Page_UserRead_']> =>
+    }): Promise<
+      | components['schemas']['Page_UserWithAccessRead_']
+      | components['schemas']['Page_UserRead_']
+    > =>
       unwrap(
         await api.POST('/api/v1/users/search', {
           body: toUsersSearchBody(params),
@@ -188,7 +193,10 @@ export function userPickerQueryOptions(
     queryKey: usersKeys.picker(email),
     queryFn: async ({
       signal,
-    }): Promise<components['schemas']['Page_UserRead_']> =>
+    }): Promise<
+      | components['schemas']['Page_UserWithAccessRead_']
+      | components['schemas']['Page_UserRead_']
+    > =>
       unwrap(
         await api.POST('/api/v1/users/search', {
           body: {
@@ -347,6 +355,8 @@ function useAssignmentMutationOptions<TVars extends AssignmentVars>(
   const refetchAssignments = ({ userId, app }: AssignmentVars) => {
     invalidate(usersKeys.roleAssignmentsAll(userId))
     invalidate(rolesKeys.holdersOf(app))
+    // The Access column of the list shows these assignments.
+    invalidate(usersKeys.lists())
   }
   return {
     meta: { handlesOwnErrors: true },

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { isApiError } from '@/api'
@@ -51,7 +51,8 @@ export function UsersDetailSheet({
   onOpenChange,
   currentRow,
 }: UsersDetailSheetProps) {
-  const { api } = useUsers()
+  const { api, sheetFocus, openerRef } = useUsers()
+  const rolesHeading = useRef<HTMLHeadingElement>(null)
   const [tab, setTab] = useState('details')
   // Reopening must not land on the sessions list (IP and user agent).
   if (!open && tab !== 'details') setTab('details')
@@ -67,7 +68,23 @@ export function UsersDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className='w-full gap-0 sm:max-w-2xl'>
+      <SheetContent
+        className='w-full gap-0 sm:max-w-2xl'
+        onCloseAutoFocus={(e) => {
+          // Radix only returns focus to a Dialog.Trigger; the sheet has none.
+          const opener = openerRef.current
+          if (sheetFocus === 'roles' && opener?.isConnected) {
+            e.preventDefault()
+            opener.focus()
+          }
+        }}
+        onOpenAutoFocus={(e) => {
+          if (sheetFocus === 'roles' && rolesHeading.current) {
+            e.preventDefault()
+            rolesHeading.current.focus()
+          }
+        }}
+      >
         <SheetHeader className='text-start'>
           <SheetTitle>{userLabel(user)}</SheetTitle>
           <SheetDescription>mmlabs account details</SheetDescription>
@@ -108,7 +125,11 @@ export function UsersDetailSheet({
                 <Separator />
 
                 <Can action='roles.viewAssignments'>
-                  <UserRoleAssignments user={user} open={open} />
+                  <UserRoleAssignments
+                    user={user}
+                    open={open}
+                    headingRef={rolesHeading}
+                  />
                 </Can>
 
                 <Can action='audit.view'>

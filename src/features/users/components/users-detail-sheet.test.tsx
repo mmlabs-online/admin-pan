@@ -26,13 +26,30 @@ const ALICE: User = {
   created_at: '2026-01-15T08:30:00Z',
   updated_at: '2026-02-01T10:00:00Z',
 }
+const ACCESS_ROW = {
+  ...ALICE,
+  access: [
+    {
+      app: 'calechip',
+      app_status: 'active' as const,
+      roles: ['member', 'owner', 'guest', 'viewer', 'editor'].map((r, i) => ({
+        assignment_id: `00000000-0000-4000-8000-00000000000${i}`,
+        role_id: `10000000-0000-4000-8000-00000000000${i}`,
+        role_key: `calechip:${r}`,
+        org_id: null,
+        expires_at: null,
+      })),
+    },
+  ],
+  access_truncated: false,
+}
 type Respond = (path: string) => Response | Promise<Response>
 
-function setup(respond: Respond) {
+function setup(respond: Respond, row: User = ALICE) {
   const api = fakeApi((req) => {
     const path = new URL(req.url).pathname
     return req.method === 'POST' && path === '/api/v1/users/search'
-      ? json({ items: [ALICE], total: 1, limit: 10, offset: 0 })
+      ? json({ items: [row], total: 1, limit: 10, offset: 0 })
       : respond(path)
   })
   return api
@@ -41,7 +58,8 @@ function setup(respond: Respond) {
 async function openDetails(
   client: ApiClient,
   granted?: Parameters<typeof WithPermissions>[0]['granted'],
-  userId?: string
+  userId?: string,
+  via: 'menu' | 'more' = 'menu'
 ) {
   // The sheet renders router <Link>s, so it needs a router around it.
   const Page = () => {
@@ -78,6 +96,13 @@ async function openDetails(
       </UsersProvider>
     </QueryClientProvider>
   )
+  if (via === 'more') {
+    const more = screen.getByRole('button', { name: /^\+2 more/ })
+    await expect.element(more).toBeVisible()
+    more.element().focus()
+    await userEvent.keyboard('{Enter}')
+    return screen
+  }
   await userEvent.click(
     screen.getByRole('button', { name: 'Open actions for alice@example.com' })
   )
@@ -89,6 +114,28 @@ const USER_PATH = `/api/v1/users/${ALICE.id}`
 const emptyPage = () => json({ items: [], total: 0, limit: 100, offset: 0 })
 
 describe('UsersDetailSheet', () => {
+  it('"+N more" opens the sheet with focus on Apps & roles; keyboard Enter; Escape returns focus to the button; View details afterwards does not move focus there', async () => {
+    const { client } = setup(
+      (path) => (path === USER_PATH ? json(ACCESS_ROW) : emptyPage()),
+      ACCESS_ROW
+    )
+    const screen = await openDetails(client, undefined, undefined, 'more')
+    const heading = screen.getByRole('heading', { name: 'Apps & roles' })
+    await expect.element(heading).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await expect
+      .element(screen.getByRole('button', { name: /^\+2 more/ }))
+      .toHaveFocus()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Open actions for alice@example.com' })
+    )
+    await userEvent.click(
+      screen.getByRole('menuitem', { name: /View details/ })
+    )
+    await expect.element(screen.getByRole('dialog')).toBeVisible()
+    await expect.element(heading).not.toHaveFocus()
+  })
+
   it('shows the list row immediately, then the fetched user', async () => {
     let release: (r: Response) => void = () => {}
     const { client } = setup((path) =>
