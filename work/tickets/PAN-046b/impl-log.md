@@ -52,3 +52,24 @@ Against the deployed API, confirm in a real browser that `GET /api/v1/bug-report
 ### Scope self-check
 - Could the diff be smaller? No further without dropping planned behaviour.
 - Diff size: see `git show --stat`.
+
+## Attempt 2 (REWORK)
+
+### Fixed
+- a11y 🔴 (note validation error not announced, focus not moved): the error `<p>` in `bug-report-note.tsx` now has `role='alert'`. Focus moves to the textarea after a client-side `noteSchema` failure and after a server `invalid` (422) result.
+- Reviewer Issue 2: new `it.each` test in `bug-report-detail-sheet.test.tsx` checks PII markers (`NAME-MARKER`, `alice@example.com`, `NOTE-MARKER`) across success, 412, 403 and 404 of Mark done. It covers status, alert, dialog titles, toasts and `document.title`.
+- appsec 🟡 #2 (status dialog refetch while open): already covered by `bug-report-status-dialog.test.tsx › sends the ETag captured at open, not a later one`. Added nothing.
+
+### Tests added / changed
+- `bug-report-note.test.tsx`: the blank-draft test and the 422 test now assert the `role=alert` text and that the textarea has focus.
+- `bug-report-detail-sheet.test.tsx`: PII `it.each` over 4 outcomes.
+
+### Not done (non-blocking, left as follow-ups)
+- Reviewer Issue 1 (three extra note tests), and the a11y 🟡 items 3-7.
+
+### Checks
+- pnpm typecheck: clean
+- pnpm lint: clean
+- pnpm format:check: clean
+- pnpm test: 138 files, 1282 tests passed
+- pnpm build: OK

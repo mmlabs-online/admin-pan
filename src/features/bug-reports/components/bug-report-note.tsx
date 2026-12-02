@@ -77,12 +77,18 @@ export function BugReportNote({
     const parsed = noteSchema.safeParse(s.draft)
     if (!parsed.success) {
       session.setFieldError(parsed.error.issues[0].message)
+      areaRef.current?.focus()
       return
     }
-    mutation.mutate({
-      etag: s.baseEtag,
-      body: { resolution_note: parsed.data },
-    })
+    mutation.mutate(
+      { etag: s.baseEtag, body: { resolution_note: parsed.data } },
+      {
+        onError: (error) => {
+          if (bugReportActionError(error, 'note').kind === 'invalid')
+            areaRef.current?.focus()
+        },
+      }
+    )
   }
 
   const edit = () => {
@@ -130,7 +136,11 @@ export function BugReportNote({
             {countChars(s.draft.trim())} / {NOTE_MAX}
           </p>
           {(s.fieldError || failure?.kind === 'invalid') && (
-            <p id={`${id}-error`} className='text-sm text-destructive'>
+            <p
+              id={`${id}-error`}
+              role='alert'
+              className='text-sm text-destructive'
+            >
               {s.fieldError ?? (failure?.kind === 'invalid' && failure.text)}
             </p>
           )}

@@ -45,6 +45,10 @@ describe('BugReportNote', () => {
       )
       .toBeVisible()
     await expect.element(box(screen)).toHaveAttribute('aria-invalid', 'true')
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent('Enter a note.')
+    expect(document.activeElement).toBe(box(screen).element())
     expect(api.patches()).toHaveLength(0)
   })
 
@@ -148,6 +152,10 @@ describe('BugReportNote', () => {
       )
       .toBeVisible()
     await expect.element(box(screen)).toHaveValue('SECRET-ECHO')
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent('The API rejected this note.')
+    expect(document.activeElement).toBe(box(screen).element())
     expect(document.body.textContent).not.toContain('server text')
     expect(
       document.querySelector('[role=alert]')?.textContent ?? ''

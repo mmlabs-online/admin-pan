@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 import { BugReportDetailSheet } from './bug-report-detail-sheet'
-import { showSheet, writableApi } from './test-fixtures'
+import { makeReport, showSheet, writableApi } from './test-fixtures'
 
 type Report = components['schemas']['BugReportRead']
 
@@ -356,6 +356,39 @@ describe('BugReportDetailSheet', () => {
     for (const pii of ['alice@example.com', 'Alice', 'NOTE-MARKER', 'Line one'])
       expect(live + document.title).not.toContain(pii)
   })
+
+  it.each([
+    ['success', undefined],
+    ['412', 'bump'],
+    ['403', () => apiError(403, 'permission_denied', { required: 'x' })],
+    ['404', () => apiError(404, 'not_found')],
+  ] as const)(
+    'PII markers are absent after Mark done: %s',
+    async (_n, mode) => {
+      const api = writableApi(makeReport({ resolution_note: 'NOTE-MARKER' }), {
+        patch: typeof mode === 'function' ? mode : undefined,
+      })
+      const { screen } = await showSheet(api.client)
+      await screen.getByRole('button', { name: 'Mark done' }).click()
+      if (mode === 'bump') api.bump()
+      await screen
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Mark done' })
+        .click()
+      await expect
+        .poll(() => api.patches().length + api.gets().length)
+        .toBeGreaterThan(1)
+      const live = [
+        ...document.querySelectorAll(
+          '[role=status],[role=alert],[role=alertdialog] h2,[data-sonner-toast]'
+        ),
+      ]
+        .map((e) => e.textContent)
+        .join(' ')
+      for (const pii of ['alice@example.com', 'NAME-MARKER', 'NOTE-MARKER'])
+        expect(live + document.title).not.toContain(pii)
+    }
+  )
 
   it('loading text is a status region', async () => {
     const { client } = fakeApi(() => new Promise<Response>(() => {}))
