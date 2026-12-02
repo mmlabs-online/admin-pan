@@ -5,22 +5,24 @@
 | Type | bug |
 | State | BACKLOG |
 | Severity | S1 / S2 / S3 |
-| Priority | P1 |
-| Areas | <architecture, ui, ux, api, auth, security, a11y> |
-| Found in | <release / image tag or commit> (production / local dev / mock data) / unknown |
-| Introduced in | <PAN-xxx or commit> / unknown |
+| Priority | P0 |
+| Size | XS |
+| Areas | <from loop.config.md Consult / Review triggers> |
+| Gate | none |
+| Found in | vX.Y.Z (production / local) / unknown |
+| Introduced in | vX.Y.Z (<ticket or commit>) / unknown |
+| Depends on | — |
+| Needs Ming | — |
 | Attempts | 0 |
 | Created | YYYY-MM-DD |
-| Record PR | — |
+| Claimed by | — |
 | PR | — |
 
 ## Report
-<What the owner saw, in their words (quote), with the date. Screenshot: describe it; never commit images, and never copy
-tokens, passwords, emails or other personal data from it (R5).>
+<What Ming saw, in Ming's words (quote), date. Screenshot: describe it; do not commit images that show emails or personal data.>
 
 ## Environment
-- Where: production (`admin-portal.mmlabs.online`) / local dev / mock data · API: real org-admin-api / mock
-- Browser and device · Light/dark · Viewport · Signed-in permissions (`admin:*`) if relevant
+- Version / mode · Browser and device (UI bugs) · Other relevant setup
 
 ## Steps to reproduce
 1. …
@@ -32,28 +34,23 @@ tokens, passwords, emails or other personal data from it (R5).>
 - …
 
 ## Root cause
-<file:line and why, once known; "unknown — planner investigates" otherwise. Mark it **confirmed** (reproduced) or
-**suspected**. Say whether the cause is in this repo or in org-admin-api.>
-
-## Depends on
-<PAN-xxx tickets; `org-admin-api <ID>` when the API must change first ("ticket needed" if none exists). "None" otherwise.>
+<file:line and why, once known; "unknown — planner investigates" otherwise. Mark it **confirmed** (reproduced) or **suspected**.>
 
 ## Scope
-- Fix the cause above; nothing else (R7).
+- Fix the cause above; nothing else.
 
 ## Out of scope
 - …
 
 ## Acceptance criteria
-- [ ] A regression test reproduces the bug: it fails on `origin/main` before the fix and passes after (name the test).
-- [ ] The expected behaviour above holds (light/dark, keyboard and screen reader when it is UI — R10).
-- [ ] All checks pass (R8).
+- [ ] A regression test reproduces the bug: it fails on `main` before the fix and passes after (name the test).
+- [ ] The expected behaviour above holds.
+- [ ] All checks pass.
 
 ## Technical notes
 - Files: …
-- Test level: a Vitest browser-mode test (`*.test.tsx` next to the code, real Chromium) — it sees CSS, focus, layout
-  and real browser APIs. Headers, CSP and caching served by nginx: extend `scripts/smoke-image.sh`. A multi-page flow:
-  a Playwright e2e test once PAN-023 adds `pnpm e2e`; until then a route-level browser-mode test, or, only if neither
-  can reproduce it, a one-off Playwright check (script outside the repo) whose result is recorded in impl-log.md.
+- Test level: the bug test level in `.claude/loop.config.md`; a one-off scripted check recorded in impl-log when that level cannot see the bug.
 
-## Notes / answers from owner
+## Notes / answers from Ming
+
+## Handoff

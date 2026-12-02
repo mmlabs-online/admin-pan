@@ -1,7 +1,7 @@
 # Backlog
 
-States: BACKLOG → PLANNING → IN_PROGRESS → REVIEW → DONE · plus REWORK, BLOCKED, ESCALATED.
-Priority: P1 (next) > P2 > P3. `/run` with no ID picks the top BACKLOG ticket whose dependencies are met.
+States: BACKLOG → PLANNING → IN_PROGRESS → REVIEW → DONE → MERGED · plus REWORK, BLOCKED, ESCALATED.
+Priority: P1 (next) > P2 > P3. `/run` with no ID picks a runnable S1 bug, else the first runnable row in pick order (`.claude/loop.config.md` → Selection: `priority`). Dependencies are met only when `MERGED`.
 
 Ticket IDs: `PAN-XXX`; bugs `BUG-XXX` (recorded with `/bug`, severity in ticket.md, S1 rows above the first BACKLOG row — ADR 0003). Dependencies on the API are written `org-admin-api <ID>` and checked against `mmlabs-online/org-admin-api` `work/backlog.md`.
 
@@ -9,63 +9,63 @@ Phases: **1. UI with mock data** (PAN-001…008, done) → **2. Foundations** (P
 
 | ID | Title | State | Priority | Areas | Attempts | Updated |
 |---|---|---|---|---|---|---|
-| PAN-001 | Scaffold the app from shadcn-admin, tooling and CI | DONE | P1 | architecture, ui, security | 1 | 2026-11-11 |
-| PAN-002 | Dashboard with mock data | DONE | P2 | ui | 1 | 2026-11-11 |
-| PAN-003 | Users management with mock data | DONE | P1 | ui | 1 | 2026-11-11 |
-| PAN-004 | Organizations management with mock data | DONE | P1 | ui | 1 | 2026-11-11 |
-| PAN-005 | Apps management with mock data | DONE | P1 | ui, ux | 1 | 2026-11-11 |
-| PAN-006 | Roles and role assignments with mock data | DONE | P1 | ui, ux | 1 | 2026-11-11 |
-| PAN-007 | Reports management with mock data | DONE | P2 | ui | 1 | 2026-11-11 |
-| PAN-008 | Audit log viewer with mock data | DONE | P2 | ui | 1 | 2026-11-11 |
-| PAN-009 | API client, error envelope and generated OpenAPI types | DONE | P1 | architecture, api, security | 1 | 2026-11-15 |
-| PAN-010 | Sign-in with @mmlabs/auth-client, account switch, logout and route guard | DONE | P1 | architecture, auth, security, api, ui | 1 | 2026-11-16 |
-| PAN-011b | Hide/disable nav and actions from the caller's real admin permissions | DONE | P2 | auth, ui, security | 1 | 2026-11-17 |
-| PAN-011 | Permission-aware UI and 403 handling | DONE | P1 | auth, ui, security | 1 | 2026-11-16 |
-| PAN-012 | Forgot password and reset password pages | DONE | P2 | auth, ui, security | 1 | 2026-11-15 |
-| PAN-012b | Verify-email page | DONE | P2 | auth, ui, security | 1 | 2026-11-15 |
-| PAN-010b | Resend verification email from the admin UI | DONE | P2 | auth, ui, security | 2 | 2026-11-17 |
-| PAN-012c | Retire the forgot-password page on admin (ADM-002d) | DONE | P2 | auth, ui, security | 1 | 2026-11-17 |
-| PAN-013 | Users screen on the real API | DONE | P1 | api, ui | 1 | 2026-11-16 |
-| PAN-014 | Organizations screen on the real API | DONE | P1 | api, ui | 1 | 2026-11-17 |
-| PAN-015 | Apps registry and app permissions on the real API | DONE | P1 | api, ui, auth | 1 | 2026-11-17 |
-| PAN-015b | Roles and role permissions on the real API | DONE | P1 | api, ui, auth | 0 | 2026-11-18 |
-| PAN-015c | Role assignments (assign, revoke, holders of a role) on the real API | DONE | P1 | api, ui, auth, security | 1 | 2026-11-18 |
-| PAN-016 | Audit log on the real API | DONE | P2 | api, ui | 1 | 2026-11-17 |
-| PAN-017 | User sessions: list and revoke | DONE | P2 | api, ui, security | 1 | 2026-11-17 |
-| PAN-018 | Organization members and invitations | DONE | P3 | api, ui | 0 | 2026-11-26 |
-| PAN-019 | Org product entitlements screen | DONE | P2 | ui, api | 1 | 2026-11-17 |
-| PAN-020 | Dashboard stats on the real API | DONE | P3 | api, ui | 1 | 2026-11-18 |
+| PAN-001 | Scaffold the app from shadcn-admin, tooling and CI | MERGED | P1 | architecture, ui, security | 1 | 2026-11-11 |
+| PAN-002 | Dashboard with mock data | MERGED | P2 | ui | 1 | 2026-11-11 |
+| PAN-003 | Users management with mock data | MERGED | P1 | ui | 1 | 2026-11-11 |
+| PAN-004 | Organizations management with mock data | MERGED | P1 | ui | 1 | 2026-11-11 |
+| PAN-005 | Apps management with mock data | MERGED | P1 | ui, ux | 1 | 2026-11-11 |
+| PAN-006 | Roles and role assignments with mock data | MERGED | P1 | ui, ux | 1 | 2026-11-11 |
+| PAN-007 | Reports management with mock data | MERGED | P2 | ui | 1 | 2026-11-11 |
+| PAN-008 | Audit log viewer with mock data | MERGED | P2 | ui | 1 | 2026-11-11 |
+| PAN-009 | API client, error envelope and generated OpenAPI types | MERGED | P1 | architecture, api, security | 1 | 2026-11-15 |
+| PAN-010 | Sign-in with @mmlabs/auth-client, account switch, logout and route guard | MERGED | P1 | architecture, auth, security, api, ui | 1 | 2026-11-16 |
+| PAN-011b | Hide/disable nav and actions from the caller's real admin permissions | MERGED | P2 | auth, ui, security | 1 | 2026-11-17 |
+| PAN-011 | Permission-aware UI and 403 handling | MERGED | P1 | auth, ui, security | 1 | 2026-11-16 |
+| PAN-012 | Forgot password and reset password pages | MERGED | P2 | auth, ui, security | 1 | 2026-11-15 |
+| PAN-012b | Verify-email page | MERGED | P2 | auth, ui, security | 1 | 2026-11-15 |
+| PAN-010b | Resend verification email from the admin UI | MERGED | P2 | auth, ui, security | 2 | 2026-11-17 |
+| PAN-012c | Retire the forgot-password page on admin (ADM-002d) | MERGED | P2 | auth, ui, security | 1 | 2026-11-17 |
+| PAN-013 | Users screen on the real API | MERGED | P1 | api, ui | 1 | 2026-11-16 |
+| PAN-014 | Organizations screen on the real API | MERGED | P1 | api, ui | 1 | 2026-11-17 |
+| PAN-015 | Apps registry and app permissions on the real API | MERGED | P1 | api, ui, auth | 1 | 2026-11-17 |
+| PAN-015b | Roles and role permissions on the real API | MERGED | P1 | api, ui, auth | 0 | 2026-11-18 |
+| PAN-015c | Role assignments (assign, revoke, holders of a role) on the real API | MERGED | P1 | api, ui, auth, security | 1 | 2026-11-18 |
+| PAN-016 | Audit log on the real API | MERGED | P2 | api, ui | 1 | 2026-11-17 |
+| PAN-017 | User sessions: list and revoke | MERGED | P2 | api, ui, security | 1 | 2026-11-17 |
+| PAN-018 | Organization members and invitations | MERGED | P3 | api, ui | 0 | 2026-11-26 |
+| PAN-019 | Org product entitlements screen | MERGED | P2 | ui, api | 1 | 2026-11-17 |
+| PAN-020 | Dashboard stats on the real API | MERGED | P3 | api, ui | 1 | 2026-11-18 |
 | PAN-021 | Reports on the real API | BACKLOG | P3 | api, ui | 0 | 2026-11-11 |
-| PAN-022 | Release and deploy to admin-portal.mmlabs.online | DONE | P2 | architecture, security | 1 | 2026-11-16 |
-| PAN-023 | End-to-end smoke tests | DONE | P2 | ui, a11y | 1 | 2026-11-17 |
-| PAN-024 | UI language | DONE | P3 | ui | 0 | 2026-11-26 |
-| PAN-025 | Self-host the Inter and Manrope fonts | DONE | P2 | ui, security | 1 | 2026-11-16 |
-| PAN-026 | Upgrade dependencies with known security advisories | DONE | P1 | architecture, security | 1 | 2026-11-16 |
-| PAN-027 | App credentials (list, issue, revoke) | DONE | P2 | api, ui, security | 1 | 2026-11-17 |
-| PAN-028 | App join requests (list, approve, reject) | DONE | P2 | api, ui, auth | 2 | 2026-11-17 |
-| PAN-029 | Filters and sort for the Organizations and Apps lists | DONE | P1 | api, ui, a11y | 0 | 2026-11-18 |
-| BUG-002 | Row dialogs close themselves when re-opened within 500 ms (flaky dialog/toast tests) | DONE | P1 | ui, a11y | 0 | 2026-11-18 |
-| PAN-030 | Accessibility and safety follow-ups (Roles, Assignments, list filters) | DONE | P2 | ui, a11y, security | 1 | 2026-11-18 |
-| PAN-031 | Success toasts in mutation hooks; dialog-host and test robustness | DONE | P2 | ui | 0 | 2026-11-18 |
-| BUG-001 | Session revoke copy says admin tokens stay valid up to 12 h | DONE | P1 | ui, auth | 1 | 2026-11-18 |
-| BUG-003 | First Sign in click lands back on the sign-in page; a second click is needed | DONE | P1 | ui, auth, security | 0 | 2026-11-27 |
-| PAN-032 | Sign-in form: keep focus while busy and announce "Signing in…" | DONE | P2 | ui, a11y | 1 | 2026-11-27 |
+| PAN-022 | Release and deploy to admin-portal.mmlabs.online | MERGED | P2 | architecture, security | 1 | 2026-11-16 |
+| PAN-023 | End-to-end smoke tests | MERGED | P2 | ui, a11y | 1 | 2026-11-17 |
+| PAN-024 | UI language | MERGED | P3 | ui | 0 | 2026-11-26 |
+| PAN-025 | Self-host the Inter and Manrope fonts | MERGED | P2 | ui, security | 1 | 2026-11-16 |
+| PAN-026 | Upgrade dependencies with known security advisories | MERGED | P1 | architecture, security | 1 | 2026-11-16 |
+| PAN-027 | App credentials (list, issue, revoke) | MERGED | P2 | api, ui, security | 1 | 2026-11-17 |
+| PAN-028 | App join requests (list, approve, reject) | MERGED | P2 | api, ui, auth | 2 | 2026-11-17 |
+| PAN-029 | Filters and sort for the Organizations and Apps lists | MERGED | P1 | api, ui, a11y | 0 | 2026-11-18 |
+| BUG-002 | Row dialogs close themselves when re-opened within 500 ms (flaky dialog/toast tests) | MERGED | P1 | ui, a11y | 0 | 2026-11-18 |
+| PAN-030 | Accessibility and safety follow-ups (Roles, Assignments, list filters) | MERGED | P2 | ui, a11y, security | 1 | 2026-11-18 |
+| PAN-031 | Success toasts in mutation hooks; dialog-host and test robustness | MERGED | P2 | ui | 0 | 2026-11-18 |
+| BUG-001 | Session revoke copy says admin tokens stay valid up to 12 h | MERGED | P1 | ui, auth | 1 | 2026-11-18 |
+| BUG-003 | First Sign in click lands back on the sign-in page; a second click is needed | MERGED | P1 | ui, auth, security | 0 | 2026-11-27 |
+| PAN-032 | Sign-in form: keep focus while busy and announce "Signing in…" | MERGED | P2 | ui, a11y | 1 | 2026-11-27 |
 | PAN-033 | Adopt an @mmlabs/auth-client whose login() resolves after the provider state is updated | BACKLOG | P3 | auth, security | 0 | 2026-11-27 |
-| PAN-034 | Apps — issue credentials by scope (slice 1; roles in PAN-034b) | DONE | P1 | ui, api, auth, security | 1 | 2026-11-27 |
-| PAN-034b | Apps — set an app's default, org-owner and super-admin roles | DONE | P1 | ui, api, auth, security | 0 | 2026-11-27 |
-| PAN-035 | User picker searches with POST /users/search (exact email), no email in the URL | DONE | P1 | api, ui, security | 0 | 2026-11-29 |
-| PAN-036 | Use the API's new role fields (assignment_count, is_org_owner, role_name, org_name) and 409 reasons | DONE | P2 | api, ui | 1 | 2026-12-02 |
+| PAN-034 | Apps — issue credentials by scope (slice 1; roles in PAN-034b) | MERGED | P1 | ui, api, auth, security | 1 | 2026-11-27 |
+| PAN-034b | Apps — set an app's default, org-owner and super-admin roles | MERGED | P1 | ui, api, auth, security | 0 | 2026-11-27 |
+| PAN-035 | User picker searches with POST /users/search (exact email), no email in the URL | MERGED | P1 | api, ui, security | 0 | 2026-11-29 |
+| PAN-036 | Use the API's new role fields (assignment_count, is_org_owner, role_name, org_name) and 409 reasons | MERGED | P2 | api, ui | 1 | 2026-12-02 |
 | PAN-037 | Name sort is case- and accent-insensitive; add Members sort to the Apps list | BACKLOG | P3 | api, ui | 0 | 2026-11-29 |
-| PAN-038 | Access column on the Users list | DONE | P2 | api, ui, a11y | 1 | 2026-12-01 |
+| PAN-038 | Access column on the Users list | MERGED | P2 | api, ui, a11y | 1 | 2026-12-01 |
 | PAN-039 | Bulk assign a role to selected users | BACKLOG | P2 | api, ui, ux, auth, security, a11y | 0 | 2026-11-30 |
 | PAN-040 | Filter users by app and role | BACKLOG | P2 | api, ui, a11y | 0 | 2026-11-30 |
-| PAN-041 | Refresh the full OpenAPI snapshot and permission registry | DONE | P1 | api, architecture | 1 | 2026-11-30 |
-| PAN-042 | Users list searches with POST /users/search (no email in the URL) | DONE | P2 | api, ui, security | 1 | 2026-11-30 |
+| PAN-041 | Refresh the full OpenAPI snapshot and permission registry | MERGED | P1 | api, architecture | 1 | 2026-11-30 |
+| PAN-042 | Users list searches with POST /users/search (no email in the URL) | MERGED | P2 | api, ui, security | 1 | 2026-11-30 |
 | PAN-043 | Revoke an organization invitation | BACKLOG | P2 | api, ui, security, a11y | 0 | 2026-11-30 |
 | PAN-044 | Prevent lost updates with If-Match on organizations, entitlements and role permissions | BACKLOG | P2 | api, ui, security | 0 | 2026-11-30 |
 | PAN-045 | Export the audit log as CSV | BACKLOG | P2 | api, ui, security | 0 | 2026-11-30 |
-| PAN-046 | Bug reports: list, filters and detail (slice 1; actions in PAN-046b) | DONE | P2 | api, ui, ux, auth, security, a11y | 1 | 2026-12-02 |
-| PAN-046b | Bug reports: mark done, reopen and resolution note (If-Match) | DONE | P2 | api, ui, ux, auth, security, a11y | 2 | 2026-12-02 |
+| PAN-046 | Bug reports: list, filters and detail (slice 1; actions in PAN-046b) | MERGED | P2 | api, ui, ux, auth, security, a11y | 1 | 2026-12-02 |
+| PAN-046b | Bug reports: mark done, reopen and resolution note (If-Match) | MERGED | P2 | api, ui, ux, auth, security, a11y | 2 | 2026-12-02 |
 | PAN-047 | Bug reports: view attached images | BACKLOG | P2 | api, ui, security, a11y | 0 | 2026-11-30 |
 | PAN-048 | Release log: live view, list, detail and delete | BACKLOG | P2 | api, ui, ux, auth, security, a11y | 0 | 2026-11-30 |
 
