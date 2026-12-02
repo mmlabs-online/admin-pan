@@ -110,7 +110,7 @@ describe('SearchProvider and CommandMenu', () => {
 
     await openCommandPalette(screen)
 
-    await userEvent.click(screen.getByText('Reports'))
+    await userEvent.click(screen.getByText('Reports', { exact: true }))
 
     expect(mocks.navigate).toHaveBeenCalledWith({ to: '/reports' })
     await expect

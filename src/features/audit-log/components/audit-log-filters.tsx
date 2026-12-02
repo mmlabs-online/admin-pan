@@ -179,7 +179,7 @@ export function AuditLogFilters({ search, navigate }: Props) {
   )
 }
 
-function EnumFilter({
+export function EnumFilter({
   label,
   value,
   options,
@@ -220,7 +220,7 @@ function EnumFilter({
  * Keeps typed text locally and commits it to the URL 300 ms after the last
  * keystroke, only when it is empty or valid. Invalid text is never sent.
  */
-function TextFilter({
+export function TextFilter({
   label,
   value,
   valid,
@@ -278,7 +278,7 @@ function TextFilter({
   )
 }
 
-function DateFilter({
+export function DateFilter({
   label,
   value,
   describedBy,

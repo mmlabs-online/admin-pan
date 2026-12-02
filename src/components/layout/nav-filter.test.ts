@@ -77,4 +77,14 @@ describe('filterNavGroups', () => {
             ROUTE_PERMISSIONS[toId(link.url as string)]
           )
   })
+
+  it('bug reports nav item: granted → shown, denied → hidden, unknown → shown', () => {
+    expect(
+      titles(filterWith(fakePermissionSource(['admin:bug-reports:read'])))
+    ).toContain('Bug reports')
+    expect(titles(filterWith(fakePermissionSource([])))).not.toContain(
+      'Bug reports'
+    )
+    expect(titles(filterWith(unknownPermissionSource))).toContain('Bug reports')
+  })
 })

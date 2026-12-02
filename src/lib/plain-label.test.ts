@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toPlainLabel } from './plain-label'
+import { toPlainLabel, toPlainText } from './plain-label'
 
 describe('toPlainLabel', () => {
   it('removes C0/C1 controls and bidi controls (U+202A–202E, U+2066–2069, U+200E, U+200F, U+061C) and trims', () => {
@@ -29,5 +29,21 @@ describe('toPlainLabel', () => {
   it('keeps ordinary text, including <img src=x onerror=…> as characters', () => {
     const ua = 'Mozilla/5.0 (X11; Linux) <img src=x onerror=alert(1)>'
     expect(toPlainLabel(ua)).toBe(ua)
+  })
+})
+
+describe('toPlainText', () => {
+  it('keeps newlines and tabs, normalises CRLF/CR/U+2028 to \\n', () => {
+    expect(toPlainText('a\nb\tc\r\nd\re\u2028f')).toBe('a\nb\tc\nd\ne\nf')
+  })
+
+  it('strips bidi and zero-width characters, maps other controls to a space', () => {
+    expect(toPlainText('a\u202Eb\u200Bc\u0000d\u007Fe')).toBe('abc d e')
+  })
+
+  it('trims the outside only and keeps markup as text', () => {
+    expect(toPlainText('  x  y\n<img src=x onerror=alert(1)>\n ')).toBe(
+      'x  y\n<img src=x onerror=alert(1)>'
+    )
   })
 })

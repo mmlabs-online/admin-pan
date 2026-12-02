@@ -98,6 +98,10 @@ export const ROUTE_PERMISSIONS = {
     'admin:audit:read',
     'GET /api/v1/audit-logs'
   ),
+  '/_authenticated/bug-reports/': perm(
+    'admin:bug-reports:read',
+    'GET /api/v1/bug-reports'
+  ),
   '/_authenticated/reports/': {
     kind: 'pending',
     ticket: 'PAN-021',
@@ -241,6 +245,10 @@ export const ACTIONS = {
     'PATCH /api/v1/organizations/{org_id}/entitlements/{entitlement_id}'
   ),
   'audit.view': perm('admin:audit:read', 'GET /api/v1/audit-logs'),
+  'bugReports.view': perm(
+    'admin:bug-reports:read',
+    'GET /api/v1/bug-reports/{report_id}'
+  ),
   'reports.create': reportsPending,
   'reports.update': reportsPending,
   'reports.run': reportsPending,
