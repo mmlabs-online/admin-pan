@@ -7,7 +7,7 @@
 | Areas | api, ui, security, a11y |
 | Attempts | 2 |
 | Created | 2026-11-30 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/48 |
 
 ## Goal
 Let staff view the images attached to a bug report, loaded only when asked for.
