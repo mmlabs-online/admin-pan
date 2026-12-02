@@ -60,3 +60,51 @@ None in the ticket folder at review time (no `security-review.md` or `a11y-revie
 - PAN (new): client-side pixel-dimension cap and a streaming read that aborts past 5 MiB (plan follow-up 1).
 - org-admin-api: enforce maximum pixel dimensions at upload, re-encode images and strip EXIF/GPS metadata.
 - Optional: a per-path timeout in `timedFetch` if 15 s proves too short for 5 MiB images.
+
+## Attempt 2 — 2026-12-02
+Verdict: PASS
+
+### Checks (run by reviewer)
+- pnpm typecheck: `tsc -b` exit 0
+- pnpm lint: `eslint .` exit 0
+- pnpm format:check: "All matched files use Prettier code style!"
+- pnpm test (PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium), full suite 3 times: each run Test Files 140 passed (140), Tests 1334 passed (1334), exit 0. This matches the impl-log Attempt 2 numbers. `bug-report-attachments.test.tsx` was also run alone 5 times, with 22/22 passing each time. The Attempt 1 flake did not reappear.
+- pnpm build: "built in 2.08s", exit 0
+- pnpm e2e (if planned): not planned
+- scripts/smoke-image.sh: unchanged since Attempt 1, which reviewed it by reading. CI job `image` must be green before merge (no Docker here).
+
+### Acceptance criteria
+- [x] 1 Type and size shown; nothing downloaded before a click. Evidence: `lists type and size … sends no content request before a click` passes, and the detail-sheet "no image request" test is green.
+- [x] 2 Bearer through `src/api/`; `blob:` only in `<img>`; revoked on hide or close; no token in a URL. Evidence: the Attempt 1 evidence still holds, and the leak is now fixed. `use-attachment-viewer.ts:26` adds a `live` Set ref, and `:52-53` adds each URL to it at creation. The `[url]` cleanup (`:74`) revokes only when `live.delete(url)` succeeds. The unmount effect (`:78-85`) aborts and revokes whatever is still in the Set. As a result every created URL is revoked exactly once, including one created before its state commits. The unchanged test `revokes the previous URL when another attachment is opened` now passes in all 3 full runs and all 5 file runs. The StrictMode mount/unmount/mount cycle is safe: the Set is empty and the controller is null at mount.
+- [x] 3 Only PNG/JPEG/WebP/GIF. The code is unchanged since Attempt 1, and its tests pass.
+- [x] 4 404, 503 + Retry and 403. The tests pass. The Retry test now also asserts that focus lands on the row toggle (`bug-report-attachments.test.tsx:217-219`).
+- [x] 5 CSP `blob:` only. Unchanged since Attempt 1.
+- [x] 6 Text alternative; labelled, keyboard-reachable controls. Evidence:
+  - The always-mounted `sr-only` `role=status` region (`bug-report-attachments.tsx:39-45`) announces "Loading image…" and "Image loaded"; the visible loading text is `aria-hidden`.
+  - Retry moves focus to the toggle before the view reloads (`:105-114`).
+  - The row has `flex-wrap`.
+  - This addresses a11y 🟡 1, 2 and 4.
+  - a11y 🟡 3 (name change plus `aria-expanded`) is kept as planned (plan Approach step 5). The auditor listed it as should-fix, not a blocker.
+- [x] 7 Tests: load on click, states, revocation. Evidence: `it.each(['cancel','unmount'])('a response that arrives after %s creates no URL')` (`:165-189`). The unmount case calls `screen.unmount()` while the response is held, then releases it and asserts `u.created` is empty. Both cases pass. All planned tests exist.
+
+### Issues
+None. Attempt 1 Issue 1 (blob URL leak and flaky test) and Issue 2 (missing unmount leak-guard test) are fixed.
+
+### Scope
+The Attempt 2 diff (`719b202..d1ccfb6`) touches only `use-attachment-viewer.ts`, `bug-report-attachments.tsx`, `bug-report-attachments.test.tsx` and `impl-log.md`, all in the plan. There are no new dependencies and no out-of-plan files.
+
+### Rules R1–R11
+No violations found. R8 is now met (full suite stable).
+
+### Security / a11y blockers
+None. security-review.md Attempt 1 is PASS. a11y-review.md has no 🔴 items, and 🟡 1, 2 and 4 are addressed.
+
+### Nits (do not block)
+- `bug-report-attachments.tsx:107-111`: Retry finds the toggle with `closest('li')?.querySelector('[aria-expanded]')`. A ref per row, or a `data-attachment-id` lookup, would hold up better if more `aria-expanded` elements are ever added to the row.
+- The sr-only status text could name the image ("Image 2 loaded"), as the a11y review suggested.
+- The Attempt 1 nits (shared `panelId`, `%#` test names in `errors.test.ts`) are still open.
+
+### Follow-ups (out of scope)
+- Carried from Attempt 1: a PAN ticket for a pixel-dimension cap and a streaming 5 MiB read; org-admin-api: pixel caps, re-encoding and EXIF stripping at upload; an optional per-path timeout.
+- a11y 🟡 3: revisit a stable toggle name with `aria-expanded` as the only state signal; also run axe on the open sheet once PAN-023 lands.
+- Break the `client.ts` ↔ `attachments.ts` import cycle (security note 6).

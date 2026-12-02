@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Areas | api, ui, security, a11y |
-| Attempts | 1 |
+| Attempts | 2 |
 | Created | 2026-11-30 |
 | PR | — |
 
