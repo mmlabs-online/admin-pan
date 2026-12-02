@@ -7,7 +7,7 @@
 | Areas | api, ui, ux, auth, security, a11y |
 | Attempts | 2 |
 | Created | 2026-12-02 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/46 |
 
 ## Goal
 Slice 2 of PAN-046 (split by the planner, 2026-12-02, for PR size): let staff mark a bug report done, reopen it and keep a staff-only resolution note, with `If-Match` sent and 412 handled.
