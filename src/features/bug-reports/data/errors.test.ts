@@ -1,6 +1,6 @@
 import { ApiError } from '@/api'
 import { describe, expect, it } from 'vitest'
-import { bugReportActionError } from './errors'
+import { attachmentError, bugReportActionError } from './errors'
 
 const err = (status: number, code: string, kind: ApiError['kind'] = 'http') =>
   new ApiError({
@@ -49,5 +49,43 @@ describe('bugReportActionError', () => {
   it('note 422 copy mentions the note', () => {
     const a = bugReportActionError(err(422, 'validation_error'), 'note')
     expect(a.kind === 'invalid' && a.text).toContain('note')
+  })
+})
+
+describe('attachmentError', () => {
+  const e = (
+    status: number,
+    code: string,
+    kind: ApiError['kind'] = 'http',
+    details: unknown = { retryable: true }
+  ) =>
+    new ApiError({ kind, status, code, message: 'SECRET server text', details })
+
+  it.each([
+    [e(403, 'permission_denied'), 'forbidden'],
+    [e(404, 'not_found'), 'unavailable'],
+    [e(404, 'attachment_unavailable'), 'unavailable'],
+    [e(503, 'attachment_storage_unavailable'), 'storage'],
+    [
+      e(503, 'attachment_storage_unavailable', 'http', { retryable: false }),
+      'storage',
+    ],
+    [e(0, 'attachment_refused', 'invalid_response'), 'refused'],
+    [e(0, 'network_error', 'network'), 'other'],
+    [e(0, 'timeout', 'timeout'), 'other'],
+    [e(0, 'aborted', 'aborted'), 'aborted'],
+    [new Error('boom'), 'other'],
+  ] as const)('%# maps to %s and never shows server text', (error, kind) => {
+    const a = attachmentError(error)
+    expect(a.kind).toBe(kind)
+    expect(JSON.stringify(a)).not.toContain('SECRET')
+  })
+
+  it('503 offers Retry in both cases, 404 and refusal do not', () => {
+    const s = (d: unknown) =>
+      attachmentError(e(503, 'attachment_storage_unavailable', 'http', d))
+    expect(s({ retryable: true })).toMatchObject({ retry: true })
+    expect(s({ retryable: false })).toMatchObject({ retry: true })
+    expect(attachmentError(e(404, 'not_found'))).toMatchObject({ retry: false })
   })
 })

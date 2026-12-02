@@ -86,6 +86,9 @@ for s in "default-src 'none'" "script-src 'self' https://challenges.cloudflare.c
   "base-uri 'none'" "object-src 'none'" "form-action 'self'"; do
   check "CSP contains: $s" grep -qF -- "$s" <<<"$csp"
 done
+expected_csp="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' $API; frame-src https://challenges.cloudflare.com; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+check "CSP is exactly the expected policy" test "$csp" = "$expected_csp"
+check "CSP has blob: once (img-src only)" test "$(grep -oF 'blob:' <<<"$csp" | wc -l)" -eq 1
 check "CSP has no Google Fonts hosts" test -z "$(grep -E 'fonts\.(googleapis|gstatic)\.com' <<<"$csp" || true)"
 check "CSP has no unsafe-eval" test -z "$(grep -F 'unsafe-eval' <<<"$csp" || true)"
 check "CSP script-src has no unsafe-inline" test -z "$(grep -F "script-src 'self' 'unsafe-inline'" <<<"$csp" || true)"

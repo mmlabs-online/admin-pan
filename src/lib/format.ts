@@ -36,3 +36,10 @@ export function formatDateTimeZone(value: string | Date) {
 export function formatNumber(n: number) {
   return numberFmt.format(n)
 }
+
+/** File size, base 1024: "512 B", "1.5 KB", "5.0 MB". */
+export function formatBytes(n: number) {
+  if (n < 1024) return `${numberFmt.format(n)} B`
+  const [v, unit] = n < 1024 ** 2 ? [n / 1024, 'KB'] : [n / 1024 ** 2, 'MB']
+  return `${v.toLocaleString(APP_LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${unit}`
+}

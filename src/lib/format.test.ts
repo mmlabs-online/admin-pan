@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   APP_LOCALE,
+  formatBytes,
   formatDate,
   formatDateTime,
   formatDateTimeZone,
@@ -34,5 +35,13 @@ describe('format', () => {
     expect(formatNumber(1284)).toBe('1,284')
     expect(formatNumber(1234567)).toBe('1,234,567')
     expect(formatNumber(0)).toBe('0')
+  })
+
+  it('formatBytes uses B, KB and MB with base 1024', () => {
+    expect(formatBytes(0)).toBe('0 B')
+    expect(formatBytes(1023)).toBe('1,023 B')
+    expect(formatBytes(1024)).toBe('1.0 KB')
+    expect(formatBytes(1536)).toBe('1.5 KB')
+    expect(formatBytes(5 * 1024 * 1024)).toBe('5.0 MB')
   })
 })

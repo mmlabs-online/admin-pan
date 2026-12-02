@@ -1,4 +1,9 @@
 import createClient, { type Middleware } from 'openapi-fetch'
+import {
+  ALLOWED_IMAGE_TYPES,
+  isAttachmentContentPath,
+  normalizeContentType,
+} from './attachments'
 import { currentAuthEpoch, notifyUnauthorized } from './auth-hooks'
 import { ApiError, errorFromFetchFailure, errorFromResponse } from './errors'
 import type { paths } from './schema'
@@ -68,6 +73,15 @@ export function createApiClient({
       epochs.delete(id)
       if (response.ok) {
         if (response.status === 204 || response.status === 205) return undefined
+        // The one binary endpoint: an allowed image type, read by its caller.
+        if (
+          response.status === 200 &&
+          isAttachmentContentPath(request.url) &&
+          ALLOWED_IMAGE_TYPES.has(
+            normalizeContentType(response.headers.get('content-type'))
+          )
+        )
+          return undefined
         const text = await response.clone().text()
         if (!text) return undefined
         let valid = (response.headers.get('content-type') ?? '').includes(

@@ -1,4 +1,4 @@
-import { isApiError } from '@/api'
+import { isApiError, isAttachmentRefused } from '@/api'
 import { forbiddenCopy, isForbidden, type ForbiddenCopy } from '@/lib/forbidden'
 import { isUnknownOutcome } from '@/features/apps/data/errors'
 
@@ -51,3 +51,45 @@ export function bugReportActionError(
 }
 
 export const MISSING_ETAG_TEXT = "Can't save safely. Reload the report."
+
+export type AttachmentAlert =
+  | { kind: 'forbidden'; copy: ForbiddenCopy }
+  | { kind: 'aborted' }
+  | {
+      kind: 'unavailable' | 'refused' | 'storage' | 'other'
+      text: string
+      retry: boolean
+    }
+
+/** Maps a failed image fetch to fixed copy; the server text is never shown (R5). */
+export function attachmentError(error: unknown): AttachmentAlert {
+  if (isForbidden(error))
+    return { kind: 'forbidden', copy: forbiddenCopy(error) }
+  if (isApiError(error, 404))
+    return { kind: 'unavailable', text: 'Attachment unavailable', retry: false }
+  if (isAttachmentRefused(error))
+    return {
+      kind: 'refused',
+      text: "This file can't be shown. Only PNG, JPEG, WebP and GIF images are shown.",
+      retry: false,
+    }
+  if (
+    isApiError(error, 503) &&
+    error.code === 'attachment_storage_unavailable'
+  ) {
+    const d = error.details
+    const hopeless =
+      !!d &&
+      typeof d === 'object' &&
+      (d as { retryable?: unknown }).retryable === false
+    return {
+      kind: 'storage',
+      text: hopeless
+        ? 'Image storage is unavailable. Retrying may not help; if it keeps failing, tell an administrator.'
+        : 'Image storage is unavailable right now. Try again in a moment.',
+      retry: true,
+    }
+  }
+  if (isApiError(error) && error.kind === 'aborted') return { kind: 'aborted' }
+  return { kind: 'other', text: "Couldn't load this image.", retry: true }
+}

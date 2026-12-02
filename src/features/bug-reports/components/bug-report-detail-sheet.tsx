@@ -21,6 +21,7 @@ import {
   type BugReportDetail,
 } from '../api/queries'
 import { BugReportActions } from './bug-report-actions'
+import { BugReportAttachments } from './bug-report-attachments'
 import { BugReportNote } from './bug-report-note'
 import { BugReportStatusBadge } from './bug-report-status-badge'
 import { ReleaseMatchLabel } from './release-match-label'
@@ -311,6 +312,15 @@ function DetailBody({
           {toPlainText(report.description)}
         </p>
       </section>
+
+      {(report.attachments ?? []).length > 0 && (
+        <BugReportAttachments
+          key={report.id}
+          reportId={report.id}
+          attachments={report.attachments ?? []}
+          api={api}
+        />
+      )}
 
       <BugReportNote
         report={report}

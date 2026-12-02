@@ -54,7 +54,7 @@ version: pick the next patch.
 
 | Header | Value |
 |---|---|
-| Content-Security-Policy | `default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mmlabs.online; frame-src https://challenges.cloudflare.com; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'` |
+| Content-Security-Policy | `default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.mmlabs.online; frame-src https://challenges.cloudflare.com; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'` |
 | Strict-Transport-Security | `max-age=31536000; includeSubDomains` |
 | X-Content-Type-Options | `nosniff` |
 | X-Frame-Options | `DENY` |
