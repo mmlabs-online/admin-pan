@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   APP_TOKEN_MAX_HOURS,
   assignmentEffect,
+  roleLabel,
   scopeLabel,
   toExpiresAt,
   zoneLabel,
@@ -81,5 +82,21 @@ describe('zoneLabel / scopeLabel', () => {
     expect(scopeLabel(null)).toBe('App-wide')
     expect(scopeLabel('o-1', 'Acme Corp')).toBe('Acme Corp')
     expect(scopeLabel('o-1')).toBe('Organization o-1')
+    expect(scopeLabel('o-1', null)).toBe('Organization o-1')
+  })
+
+  it('roleLabel: the name, else the key', () => {
+    expect(roleLabel({ role_name: 'Viewer', role_key: 'stoktok:viewer' })).toBe(
+      'Viewer'
+    )
+    expect(roleLabel({ role_name: '', role_key: 'stoktok:viewer' })).toBe(
+      'stoktok:viewer'
+    )
+    expect(
+      roleLabel({
+        role_name: null as unknown as string,
+        role_key: 'stoktok:viewer',
+      })
+    ).toBe('stoktok:viewer')
   })
 })

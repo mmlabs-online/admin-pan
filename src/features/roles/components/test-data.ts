@@ -80,6 +80,8 @@ export const ROLES: Record<string, RoleDefinition[]> = {
     }),
     role('calechip', CAL_OWNER_ID, 'owner', {
       is_system: true,
+      is_org_owner: true,
+      assignment_count: 3,
       permissions: ['calechip:orders:read', 'calechip:orgs:manage'],
     }),
   ],

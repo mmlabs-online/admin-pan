@@ -66,6 +66,59 @@ const many = (n: number) =>
   )
 
 describe('RoleHoldersSheet', () => {
+  it('header shows System / Default / Org owner role markers and a visible assignment count', async () => {
+    const { client } = fakeApi(assignmentsServer({ holders: [holder()] }))
+    const screen = await render(
+      <QueryClientProvider client={testQueryClient()}>
+        <WithPermissions granted={ADMIN_PERMISSIONS}>
+          <RolesProvider app={stoktok} api={client}>
+            <RoleHoldersSheet
+              app={stoktok}
+              role={{
+                ...viewer,
+                is_system: true,
+                is_default: true,
+                is_org_owner: true,
+              }}
+              open
+              onOpenChange={() => {}}
+              returnFocus={() => {}}
+            />
+          </RolesProvider>
+        </WithPermissions>
+      </QueryClientProvider>
+    )
+    for (const t of ['System', 'Default', 'Org owner role'])
+      await expect.element(screen.getByText(t, { exact: true })).toBeVisible()
+    await expect.element(screen.getByText('1 assignment')).toBeVisible()
+  })
+
+  it("Scope shows org_name; falls back to 'Organization <id>' when org_name is null; App-wide when org_id is null", async () => {
+    const { client } = fakeApi(
+      assignmentsServer({
+        holders: [
+          holder({
+            id: 'e0000000-0000-4000-8000-000000000011',
+            org_id: 'o-1',
+            org_name: 'Acme Corp',
+          }),
+          holder({
+            id: 'e0000000-0000-4000-8000-000000000012',
+            org_id: 'o-2',
+            org_name: null,
+          }),
+          holder({ id: 'e0000000-0000-4000-8000-000000000013' }),
+        ],
+      })
+    )
+    const { screen } = await renderSheet(client)
+    await expect.element(screen.getByText('Acme Corp')).toBeVisible()
+    await expect.element(screen.getByText('Organization o-2')).toBeVisible()
+    await expect
+      .element(screen.getByText('App-wide', { exact: true }))
+      .toBeVisible()
+  })
+
   it('title and description say the count is of assignments; GET …/assignments?limit=20&offset=0', async () => {
     const { client, seen } = fakeApi(assignmentsServer({ holders: [holder()] }))
     const { screen } = await renderSheet(client)

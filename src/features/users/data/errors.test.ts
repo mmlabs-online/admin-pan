@@ -116,11 +116,31 @@ describe('assignRoleError', () => {
     })
   })
 
-  it('409 conflict is an alert', () => {
-    expect(assignRoleError(err(409, 'conflict')).alert).toEqual({
+  it('409: assignment_exists / changed_concurrently / no reason / unknown reason -> fixed copy, never the server message', () => {
+    const t = (details: unknown) =>
+      assignRoleError(err(409, 'conflict', 'server text', details)).alert
+    const reason = (r: string) => [{ reason: r }]
+    const texts = [
+      t(reason('assignment_exists')),
+      t(reason('changed_concurrently')),
+      t(null),
+      t(reason('brand_new')),
+      t(reason('toString')),
+    ]
+    expect(texts[0]).toEqual({
       kind: 'message',
-      text: 'This user already has this role in this scope, or it changed at the same time. The list was refreshed.',
+      text: 'This user already holds this role in this scope. The list was refreshed.',
     })
+    expect(texts[1]).toEqual(texts[2])
+    expect(texts[2]).toMatchObject({
+      text: expect.stringContaining('changed at the same time') as string,
+    })
+    expect(texts[3]).toEqual(texts[4])
+    expect(texts[3]).toMatchObject({
+      text: expect.stringContaining('refused this grant') as string,
+    })
+    for (const x of texts)
+      expect(JSON.stringify(x)).not.toContain('server text')
   })
 
   it('422 unprocessable reasons map to fields; an unknown reason is an alert', () => {
@@ -196,6 +216,18 @@ describe('revokeAssignmentError', () => {
       kind: 'message',
       text: 'This assignment changed at the same time. The list was refreshed; try again.',
     })
+  })
+
+  it('409 with no details or an unknown reason -> changed text, never the server message', () => {
+    for (const details of [null, [{ reason: 'brand_new' }]]) {
+      const r = revokeAssignmentError(
+        err(409, 'conflict', 'server text', details)
+      )
+      expect(r).toMatchObject({
+        text: expect.stringContaining('changed at the same time') as string,
+      })
+      expect(JSON.stringify(r)).not.toContain('server text')
+    }
   })
 
   it('unknown outcome says it may have been applied; others are fixed copy', () => {

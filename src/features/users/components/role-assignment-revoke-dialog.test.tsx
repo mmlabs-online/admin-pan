@@ -59,11 +59,25 @@ async function renderRevoke(
 }
 
 describe('RoleAssignmentRevokeDialog', () => {
+  it('names the role and org from the assignment payload; no GET /organizations/{id}', async () => {
+    const { client, seen } = fakeApi(assignmentsServer())
+    const { screen } = await renderRevoke(
+      client,
+      assignment({ org_id: 'o-9', org_name: 'Initech', role_name: 'Reader' })
+    )
+    const dialog = screen.getByRole('alertdialog')
+    await expect.element(dialog.getByText('Reader')).toBeVisible()
+    await expect.element(dialog.getByText('Initech')).toBeVisible()
+    expect(
+      seen.map(path).some((p) => p.startsWith('/api/v1/organizations'))
+    ).toBe(false)
+  })
+
   it('names the user, the role name and key, the app and the org name; Cancel sends no DELETE', async () => {
     const { client, seen } = fakeApi(assignmentsServer())
     const { screen, onDone } = await renderRevoke(
       client,
-      assignment({ org_id: ACME.id })
+      assignment({ org_id: ACME.id, org_name: ACME.name })
     )
     const dialog = screen.getByRole('alertdialog')
     await expect
@@ -86,7 +100,7 @@ describe('RoleAssignmentRevokeDialog', () => {
     expect(onDone).toHaveBeenCalledWith('cancel')
   })
 
-  it('app-wide scope and a failed role lookup fall back to App-wide and the role key', async () => {
+  it('app-wide scope and a failed role lookup still name the role from the payload', async () => {
     const { client } = fakeApi(
       assignmentsServer({
         over: (req) =>
@@ -99,42 +113,19 @@ describe('RoleAssignmentRevokeDialog', () => {
     await expect
       .element(screen.getByRole('alertdialog'))
       .toHaveTextContent(
-        'Revoke stoktok:viewer (stoktok:viewer) in stoktok from Ada Lovelace (ada@example.com) — scope: App-wide?'
+        'Revoke Viewer (stoktok:viewer) in stoktok from Ada Lovelace (ada@example.com) — scope: App-wide?'
       )
   })
 
-  it("an org lookup failure or organizations.view denied shows 'Organization {id}'; a denied view sends no org request", async () => {
-    const failing = fakeApi(
-      assignmentsServer({
-        over: (req) =>
-          path(req).startsWith('/api/v1/organizations')
-            ? apiError(403, 'permission_denied')
-            : undefined,
-      })
-    )
+  it("a null org_name shows 'Organization {id}'", async () => {
+    const { client } = fakeApi(assignmentsServer())
     const a = await renderRevoke(
-      failing.client,
-      assignment({ org_id: ACME.id })
+      client,
+      assignment({ org_id: ACME.id, org_name: null })
     )
     await expect
       .element(a.screen.getByRole('alertdialog'))
       .toHaveTextContent(`scope: Organization ${ACME.id}?`)
-    await a.screen.unmount()
-
-    const denied = fakeApi(assignmentsServer())
-    const b = await renderRevoke(
-      denied.client,
-      assignment({ org_id: ACME.id }),
-      {
-        granted: ['admin:roles:assign', 'admin:apps:read'],
-      }
-    )
-    await expect
-      .element(b.screen.getByRole('alertdialog'))
-      .toHaveTextContent(`scope: Organization ${ACME.id}?`)
-    expect(
-      denied.seen.filter((r) => path(r).startsWith('/api/v1/organizations'))
-    ).toHaveLength(0)
   })
 
   it('shows when the change takes effect for the app, never as immediate', async () => {

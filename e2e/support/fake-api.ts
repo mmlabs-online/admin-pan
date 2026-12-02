@@ -206,6 +206,7 @@ const ROLES: Record<string, RoleDefinitionRead[]> = {
     }),
     roleDef('calechip', CALECHIP_OWNER_ID, 'owner', 'Owner', {
       is_system: true,
+      is_org_owner: true,
     }),
   ],
   stoktok: [
@@ -573,7 +574,7 @@ export async function installFakeApi(context: BrowserContext) {
         role_id: role.id,
         role_key: role.key,
         org_id: orgId,
-        org_name: null,
+        org_name: ORGS.find((o) => o.id === orgId)?.name ?? null,
         role_name: role.name,
         granted_by: SELF_USER_ID,
         expires_at: null,
@@ -601,7 +602,7 @@ export async function installFakeApi(context: BrowserContext) {
       role_id: role.id,
       role_key: role.key,
       org_id: orgId,
-      org_name: null,
+      org_name: ORGS.find((o) => o.id === orgId)?.name ?? null,
       role_name: role.name,
       granted_by: SELF_USER_ID,
       expires_at: null,
@@ -616,6 +617,14 @@ export async function installFakeApi(context: BrowserContext) {
   seed(3, 'calechip', 'member', ORGS[2].id)
   seed(4, 'calechip', 'owner', ORGS[0].id)
   seed(5, 'stoktok', 'operator', null)
+  // Like the API: every row of the role counts, expired or not.
+  const withCount = (r: RoleDefinitionRead): RoleDefinitionRead => ({
+    ...r,
+    assignment_count: USERS.reduce(
+      (n, u) => n + assignments[u.id].filter((a) => a.role_id === r.id).length,
+      0
+    ),
+  })
   // Holders of a role: the assignments above joined with USERS.
   const holdersOf = (roleId: string): RoleHolderRead[] =>
     USERS.flatMap((u) =>
@@ -752,10 +761,10 @@ export async function installFakeApi(context: BrowserContext) {
     routes[`GET /api/v1/apps/${a.key}/permissions`] = ({ query }) =>
       json(200, page(PERMISSIONS[a.key] ?? [], query))
     routes[`GET /api/v1/apps/${a.key}/role-definitions`] = ({ query }) =>
-      json(200, page(ROLES[a.key] ?? [], query))
+      json(200, page((ROLES[a.key] ?? []).map(withCount), query))
     for (const r of ROLES[a.key] ?? []) {
       routes[`GET /api/v1/apps/${a.key}/role-definitions/${r.id}`] = () =>
-        json(200, r)
+        json(200, withCount(r))
       routes[`GET /api/v1/apps/${a.key}/role-definitions/${r.id}/assignments`] =
         ({ query }) => json(200, page(holdersOf(r.id), query))
     }

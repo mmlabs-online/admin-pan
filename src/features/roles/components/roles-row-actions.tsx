@@ -28,7 +28,7 @@ export function RolesRowActions({ role }: { role: RoleDefinition }) {
     setCurrentRow(role)
     setOpen(type)
   }
-  const isOwner = app?.org_owner_role_id === role.id
+  const isOwner = role.is_org_owner
   const noDefault = app?.key === ADMIN_APP_KEY
   // Advisory hints only: the API's 409 is always handled.
   const deleteReason = role.is_system
@@ -36,7 +36,7 @@ export function RolesRowActions({ role }: { role: RoleDefinition }) {
     : role.is_default
       ? 'Default role: choose another default first'
       : isOwner
-        ? 'Org owner role'
+        ? "The app's org owner role can't be deleted"
         : null
 
   return (

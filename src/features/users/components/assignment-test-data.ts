@@ -159,7 +159,9 @@ export function assignmentsServer(o: Options = {}) {
             app: role.app,
             role_id: role.id,
             role_key: role.key,
+            role_name: role.name,
             org_id: body.org_id ?? null,
+            org_name: orgs.find((g) => g.id === body.org_id)?.name ?? null,
             expires_at: body.expires_at ?? null,
           })
           assignments.unshift(row)

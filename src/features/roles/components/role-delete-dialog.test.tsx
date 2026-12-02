@@ -2,7 +2,7 @@ import { apiError, fakeApi, json } from '@/test-utils/api'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { OPERATOR_ID } from './test-data'
+import { OPERATOR_ID, ROLES } from './test-data'
 import { renderRoles, rolesServer, writes } from './test-fixtures'
 
 vi.mock('sonner', async (orig) => ({
@@ -63,14 +63,47 @@ describe('RoleDeleteDialog', () => {
       .toHaveFocus()
   })
 
-  it('409 conflict shows the fixed reason text plus the API message inline (role=alert, aria-describedby); dialog stays open', async () => {
-    const { client } = fakeApi(rolesServer(() => apiError(409, 'conflict')))
+  it('assignment_count > 0 shows the revoke-first hint and Delete stays enabled; count 0 shows no hint', async () => {
+    const withCount = (n: number) =>
+      fakeApi(
+        rolesServer(noContent, {
+          roles: (k) =>
+            k === 'stoktok'
+              ? ROLES.stoktok.map((r) => ({ ...r, assignment_count: n }))
+              : [],
+        })
+      ).client
+    const screen = await renderRoles(withCount(1), stoktok)
+    const dialog = await open(screen)
+    await expect
+      .element(dialog.getByText(/1 assignment still uses this role/))
+      .toBeVisible()
+    await expect
+      .element(dialog.getByRole('button', { name: 'Delete' }))
+      .toBeEnabled()
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await screen.unmount()
+    const screen0 = await renderRoles(withCount(0), stoktok)
+    const dialog0 = await open(screen0)
+    await expect
+      .element(dialog0.getByText(/still uses? this role/))
+      .not.toBeInTheDocument()
+  })
+
+  it('409 role_has_assignments shows the revoke-first copy inline (role=alert, aria-describedby), no server text; dialog stays open', async () => {
+    const { client } = fakeApi(
+      rolesServer(() =>
+        apiError(409, 'conflict', [{ reason: 'role_has_assignments' }])
+      )
+    )
     const screen = await renderRoles(client, stoktok)
     const dialog = await open(screen)
     await userEvent.click(dialog.getByRole('button', { name: 'Delete' }))
     const alert = dialog.getByRole('alert')
-    await expect.element(alert).toHaveTextContent("This role can't be deleted")
-    await expect.element(alert).toHaveTextContent('server text')
+    await expect.element(alert).toHaveTextContent('Users still hold this role')
+    expect((alert.element() as HTMLElement).textContent).not.toContain(
+      'server text'
+    )
     await expect.element(dialog).toBeVisible()
     const confirm = dialog.getByRole('button', { name: 'Delete' })
     const describedBy = (confirm.element() as HTMLElement).getAttribute(
@@ -79,7 +112,7 @@ describe('RoleDeleteDialog', () => {
     expect(describedBy).toBeTruthy()
     expect(
       document.getElementById(describedBy as string)?.textContent
-    ).toContain("This role can't be deleted")
+    ).toContain('Users still hold this role')
   })
 
   it("404 -> 'This role no longer exists.' and refetch; 403 admin_wildcard_required inline", async () => {

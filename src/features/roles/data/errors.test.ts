@@ -108,7 +108,38 @@ describe('rolePermissionsError', () => {
       expect(text(rolePermissionsError(e))).toContain('Revoke its assignments')
   })
 
-  it('409 conflict -> fixed lead plus the API message, cut to 200', () => {
+  it.each([
+    ['default_role_admin_permission', 'default role'],
+    ['org_owner_admin_permission', 'org owner role'],
+    ['default_role_org_permission', 'requires organizations'],
+    ['role_has_org_permissions', 'app-level permissions only'],
+    ['wildcard_not_allowed', 'wildcard'],
+    ['super_admin_must_keep_wildcard', 'must keep admin:*'],
+    ['changed_concurrently', 'changed by someone else'],
+    ['role_has_assignments', 'Revoke its assignments'],
+  ])('409 reason %s -> its own copy', (r, part) => {
+    const t = text(
+      rolePermissionsError(
+        err(409, 'conflict', reason(r, { field: 'permission_keys' }))
+      )
+    )
+    expect(t).toContain(part)
+    expect(t).not.toContain('server text')
+  })
+
+  it('409 code role_has_assignments with field permission_keys -> revoke-first', () => {
+    expect(
+      text(
+        rolePermissionsError(
+          err(409, 'role_has_assignments', [
+            { field: 'permission_keys', reason: 'role_has_assignments' },
+          ])
+        )
+      )
+    ).toContain('Revoke its assignments')
+  })
+
+  it('409 without reason -> changed; unknown or prototype reason -> refused; never the server message', () => {
     const long = new ApiError({
       kind: 'http',
       status: 409,
@@ -116,9 +147,17 @@ describe('rolePermissionsError', () => {
       message: 'z'.repeat(300),
       details: null,
     })
-    const t = text(rolePermissionsError(long)) ?? ''
-    expect(t).toContain('The API refused this permission set')
-    expect(t.endsWith('z'.repeat(200))).toBe(true)
+    expect(text(rolePermissionsError(long))).toContain(
+      'changed by someone else'
+    )
+    for (const r of ['brand_new', 'toString', '__proto__'])
+      expect(text(rolePermissionsError(err(409, 'conflict', reason(r))))).toBe(
+        'The API refused this permission set. Close the dialog, reload and try again.'
+      )
+    for (const d of ['oops', [null], [{ reason: 3 }]])
+      expect(text(rolePermissionsError(err(409, 'conflict', d)))).toContain(
+        'changed by someone else'
+      )
   })
 
   it('422 unknown_permission names details[].key (at most 10); wildcard_super_admin_only; validation_error', () => {
@@ -153,11 +192,47 @@ describe('rolePermissionsError', () => {
 })
 
 describe('roleDeleteError', () => {
-  it('any 409 -> fixed reason plus API message; 404 -> role gone; 403 -> forbidden; unknown outcome -> check the list', () => {
-    expect(text(roleDeleteError(err(409, 'conflict')))).toContain(
-      "This role can't be deleted"
+  it.each([
+    ['system_role', "System roles can't be deleted."],
+    ['default_role', 'default role'],
+    ['org_owner_role', 'org owner role'],
+    ['super_admin_role_designated', 'super-admin role'],
+    ['role_has_assignments', 'Users still hold this role'],
+    ['changed_concurrently', 'changed while it was being deleted'],
+  ])('409 reason %s -> its own copy', (r, part) => {
+    const t = text(
+      roleDeleteError(err(409, 'conflict', reason(r, { field: 'role_id' })))
     )
-    expect(text(roleDeleteError(err(409, 'conflict')))).toContain('server text')
+    expect(t).toContain(part)
+    expect(t).not.toContain('server text')
+  })
+
+  it('the six delete reasons have distinct copy', () => {
+    const all = [
+      'system_role',
+      'default_role',
+      'org_owner_role',
+      'super_admin_role_designated',
+      'role_has_assignments',
+      'changed_concurrently',
+    ].map((r) => text(roleDeleteError(err(409, 'conflict', reason(r)))))
+    expect(new Set(all).size).toBe(6)
+  })
+
+  it('409 without reason or with malformed details -> changed; unknown reason -> refused; never the server message', () => {
+    for (const d of [null, 'oops', [null], [{ reason: 3 }]])
+      expect(text(roleDeleteError(err(409, 'conflict', d)))).toContain(
+        'changed by someone else'
+      )
+    expect(text(roleDeleteError(err(409, 'conflict', reason('new_one'))))).toBe(
+      'The API refused to delete this role. Reload the list and try again.'
+    )
+    expect(
+      text(roleDeleteError(err(409, 'conflict', reason('__proto__'))))
+    ).toContain('refused')
+  })
+
+  it('404 -> role gone; 403 -> forbidden; unknown outcome -> check the list', () => {
     expect(text(roleDeleteError(err(404, 'not_found')))).toBe(
       'This role no longer exists.'
     )

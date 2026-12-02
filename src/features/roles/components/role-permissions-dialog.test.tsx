@@ -222,7 +222,7 @@ describe('RolePermissionsDialog', () => {
       .toBeVisible()
   })
 
-  it('409 role_has_assignments -> revoke-first text; 409 conflict -> fixed lead + server text; 422 unknown_permission names keys and refetches the permission list; 403 admin_wildcard_required inline', async () => {
+  it('409 role_has_assignments -> revoke-first text; 409 default_role_admin_permission -> mapped copy, not the server text; 422 unknown_permission names keys and refetches the permission list; 403 admin_wildcard_required inline', async () => {
     let next: Response = apiError(409, 'conflict', [
       { field: 'role_id', reason: 'role_has_assignments' },
     ])
@@ -239,14 +239,16 @@ describe('RolePermissionsDialog', () => {
       .element(dialog.getByRole('alert'))
       .toHaveTextContent('Revoke its assignments')
 
-    next = apiError(409, 'conflict')
+    next = apiError(409, 'conflict', [
+      { field: 'permission_keys', reason: 'default_role_admin_permission' },
+    ])
     await userEvent.click(save(dialog))
     await expect
       .element(dialog.getByRole('alert'))
-      .toHaveTextContent('The API refused this permission set')
-    await expect
-      .element(dialog.getByRole('alert'))
-      .toHaveTextContent('server text')
+      .toHaveTextContent("so it can't hold admin-only permissions")
+    expect(
+      (dialog.getByRole('alert').element() as HTMLElement).textContent
+    ).not.toContain('server text')
 
     const before = permCalls(seen).length
     next = apiError(422, 'unprocessable', [

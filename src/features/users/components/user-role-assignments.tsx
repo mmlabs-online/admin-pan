@@ -23,7 +23,12 @@ import {
   ASSIGNMENTS_PAGE_SIZE,
   userRoleAssignmentsQueryOptions,
 } from '../api/queries'
-import { assignmentEffect, type Assignment } from '../data/assignments'
+import {
+  assignmentEffect,
+  roleLabel,
+  scopeLabel,
+  type Assignment,
+} from '../data/assignments'
 import { formatDateTimeZone } from '../data/data'
 import { type User } from '../data/schema'
 import { RoleAssignDialog } from './role-assign-dialog'
@@ -184,13 +189,16 @@ export function UserRoleAssignments({
                   return (
                     <TableRow key={a.id}>
                       <TableCell>{a.app}</TableCell>
-                      <TableCell>{a.role_key}</TableCell>
-                      <TableCell className='break-all'>
-                        {a.org_id === null ? (
-                          'App-wide'
-                        ) : (
-                          <code className='text-xs'>{a.org_id}</code>
+                      <TableCell className='whitespace-normal'>
+                        <bdi>{roleLabel(a)}</bdi>
+                        {a.role_name && (
+                          <bdi className='block font-mono text-xs whitespace-normal text-muted-foreground'>
+                            {a.role_key}
+                          </bdi>
                         )}
+                      </TableCell>
+                      <TableCell className='break-all'>
+                        <bdi>{scopeLabel(a.org_id, a.org_name)}</bdi>
                       </TableCell>
                       <TableCell>
                         {a.expires_at

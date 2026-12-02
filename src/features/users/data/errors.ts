@@ -52,6 +52,15 @@ export function sessionRevokeError(error: unknown): SessionRevokeError {
 
 type AssignField = 'user' | 'role' | 'org' | 'expires_at'
 
+const ASSIGNMENT_CHANGED =
+  'This assignment changed at the same time. The list was refreshed; try again.'
+const ASSIGN_UNKNOWN =
+  'The API refused this grant. The list was refreshed; try again.'
+const ASSIGN_409: Record<string, string> = {
+  assignment_exists:
+    'This user already holds this role in this scope. The list was refreshed.',
+  changed_concurrently: ASSIGNMENT_CHANGED,
+}
 const ASSIGN_REJECTED = 'The API rejected these values.'
 const UNPROCESSABLE_FIELD: Record<string, [AssignField, string]> = {
   org_id_not_allowed: [
@@ -86,12 +95,17 @@ export function assignRoleError(error: unknown): FormError<AssignField> {
     )
   if (isForbidden(error))
     return alert({ kind: 'forbidden', copy: forbiddenCopy(error) })
-  if (isApiError(error, 409))
+  if (isApiError(error, 409)) {
+    const reason = firstReason(error)
+    if (reason === undefined) return alert(message(ASSIGNMENT_CHANGED))
     return alert(
       message(
-        'This user already has this role in this scope, or it changed at the same time. The list was refreshed.'
+        Object.prototype.hasOwnProperty.call(ASSIGN_409, reason)
+          ? ASSIGN_409[reason]
+          : ASSIGN_UNKNOWN
       )
     )
+  }
   if (isApiError(error, 422)) {
     if (error.code === 'unprocessable') {
       const mapped = UNPROCESSABLE_FIELD[firstReason(error) ?? '']
@@ -126,7 +140,7 @@ export function revokeAssignmentError(error: unknown): AssignmentRevokeError {
     return message(
       error.code === 'last_super_admin'
         ? 'This is the last active super admin. Grant admin:super-admin to someone else first.'
-        : 'This assignment changed at the same time. The list was refreshed; try again.'
+        : ASSIGNMENT_CHANGED
     )
   if (isUnknownOutcome(error))
     return message(
