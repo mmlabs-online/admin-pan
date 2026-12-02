@@ -37,4 +37,20 @@ describe('safeExternalHref', () => {
       'xn--bcher-kva.example'
     )
   })
+
+  it('httpsOnly accepts https and rejects http (any case), javascript:, data: and relative', () => {
+    const o = { httpsOnly: true }
+    expect(safeExternalHref('https://example.com/x', o)?.href).toBe(
+      'https://example.com/x'
+    )
+    for (const raw of [
+      'http://example.com',
+      'HTTP://example.com',
+      'javascript:alert(1)',
+      'data:text/html,x',
+      '/relative',
+    ])
+      expect(safeExternalHref(raw, o)).toBeNull()
+    expect(safeExternalHref('http://example.com')).not.toBeNull()
+  })
 })

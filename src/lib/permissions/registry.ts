@@ -102,6 +102,12 @@ export const ROUTE_PERMISSIONS = {
     'admin:bug-reports:read',
     'GET /api/v1/bug-reports'
   ),
+  '/_authenticated/releases/': perm(
+    'admin:*',
+    'GET /api/v1/releases',
+    'GET /api/v1/releases/live',
+    'GET /api/v1/releases/{release_id}'
+  ),
   '/_authenticated/reports/': {
     kind: 'pending',
     ticket: 'PAN-021',
