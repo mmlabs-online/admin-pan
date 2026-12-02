@@ -1,6 +1,23 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
-import { getApi, toPageParams, unwrap, type ApiClient, type paths } from '@/api'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query'
+import {
+  getApi,
+  ifMatchHeader,
+  isApiError,
+  toPageParams,
+  unwrap,
+  unwrapWithEtag,
+  type ApiClient,
+  type components,
+  type paths,
+} from '@/api'
+import { type MutationSuccessOptions } from '@/lib/mutation-success'
 import { APP_KEY_PATTERN } from '@/features/apps/data/app-schema'
+import { isUnknownOutcome } from '@/features/apps/data/errors'
 import { toAuditRange } from '@/features/audit-log/lib/format'
 import { type BugReportsSearch } from '../data/search'
 
@@ -24,7 +41,13 @@ export const bugReportsKeys = {
     ] as const,
   details: () => [...bugReportsKeys.all, 'detail'] as const,
   detail: (id: string) => [...bugReportsKeys.details(), id] as const,
+  update: (id: string) => [...bugReportsKeys.all, 'update', id] as const,
 }
+
+export type BugReportRead = components['schemas']['BugReportRead']
+export type BugReportStatus = components['schemas']['BugReportStatus']
+/** The report and the strong ETag of the GET (null: writes fail closed). */
+export type BugReportDetail = { report: BugReportRead; etag: string | null }
 
 /**
  * URL search -> `GET /api/v1/bug-reports` params. Empty or invalid values are
@@ -74,14 +97,63 @@ export function bugReportQueryOptions(id: string, api: ApiClient = getApi()) {
   // eslint-disable-next-line @tanstack/query/exhaustive-deps
   return queryOptions({
     queryKey: bugReportsKeys.detail(id),
-    queryFn: async ({ signal }) =>
-      unwrap(
+    queryFn: async ({ signal }): Promise<BugReportDetail> => {
+      const { data, etag } = unwrapWithEtag(
         await api.GET('/api/v1/bug-reports/{report_id}', {
           params: { path: { report_id: id } },
           signal,
         })
-      ),
+      )
+      return { report: data, etag }
+    },
     staleTime: 0,
     gcTime: BUG_REPORTS_GC_TIME_MS,
+  })
+}
+
+export type UpdateBugReportVars = {
+  etag: string | null
+  body: { status: BugReportStatus } | { resolution_note: string | null }
+}
+
+/**
+ * PATCH /api/v1/bug-reports/{id} with If-Match — admin:bug-reports:write.
+ * Never optimistic (R9); no request without a strong ETag (ADR 0009).
+ */
+export function useUpdateBugReportMutation(
+  id: string,
+  api: ApiClient = getApi(),
+  options?: MutationSuccessOptions<BugReportDetail, UpdateBugReportVars>
+) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationKey: bugReportsKeys.update(id),
+    retry: false,
+    meta: { handlesOwnErrors: true },
+    mutationFn: async ({
+      etag,
+      body,
+    }: UpdateBugReportVars): Promise<BugReportDetail> => {
+      const header = ifMatchHeader(etag)
+      const { data, etag: next } = unwrapWithEtag(
+        await api.PATCH('/api/v1/bug-reports/{report_id}', {
+          params: { path: { report_id: id }, header },
+          body: body satisfies components['schemas']['BugReportUpdate'],
+        })
+      )
+      return { report: data, etag: next }
+    },
+    onSuccess: async (data, vars) => {
+      await qc.cancelQueries({ queryKey: bugReportsKeys.detail(id) })
+      // Only while the key still exists: a sign-out clears the cache mid-flight.
+      if (qc.getQueryData(bugReportsKeys.detail(id)) !== undefined)
+        qc.setQueryData(bugReportsKeys.detail(id), data)
+      void qc.invalidateQueries({ queryKey: bugReportsKeys.all })
+      options?.onSuccess?.(data, vars)
+    },
+    onError: (error) => {
+      if (isApiError(error, 404) || isUnknownOutcome(error))
+        void qc.invalidateQueries({ queryKey: bugReportsKeys.all })
+    },
   })
 }

@@ -3,7 +3,9 @@ import { type ApiClient, type components } from '@/api'
 import { apiError, fakeApi, json, testQueryClient } from '@/test-utils/api'
 import { describe, expect, it } from 'vitest'
 import { render } from 'vitest-browser-react'
+import { userEvent } from 'vitest/browser'
 import { BugReportDetailSheet } from './bug-report-detail-sheet'
+import { showSheet, writableApi } from './test-fixtures'
 
 type Report = components['schemas']['BugReportRead']
 
@@ -58,7 +60,7 @@ const show = (client: ApiClient) =>
     </QueryClientProvider>
   )
 
-const withReport = (r: Report) => fakeApi(() => json(r))
+const withReport = (r: Report) => fakeApi(() => json(r, 200, { ETag: '"1"' }))
 
 describe('BugReportDetailSheet', () => {
   it('shows every BugReportRead field', async () => {
@@ -225,19 +227,142 @@ describe('BugReportDetailSheet', () => {
       .toBeVisible()
   })
 
-  it('note is shown as text and no edit controls exist; null note → "No note"', async () => {
-    const withNote = withReport(report({ resolution_note: 'Looked at it' }))
-    const screen = await show(withNote.client)
+  it('read-only user: data shown, write controls disabled with a linked reason, no PATCH', async () => {
+    const api = writableApi(report({ resolution_note: 'Looked at it' }))
+    const { screen } = await showSheet(api.client, ['admin:bug-reports:read'])
     await expect.element(screen.getByText('Looked at it')).toBeVisible()
     const dialog = document.querySelector('[role=dialog]')!
-    expect(dialog.querySelector('textarea, input')).toBeNull()
-    expect(
-      screen.getByRole('button', { name: /done|reopen|save|edit/i }).elements()
-    ).toHaveLength(0)
-    await screen.unmount()
-    const none = withReport(report())
-    const again = await show(none.client)
-    await expect.element(again.getByText('No note')).toBeVisible()
+    expect(dialog.querySelector('textarea')).toBeNull()
+    for (const name of ['Mark done', 'Edit note', 'Clear note']) {
+      const btn = screen.getByRole('button', { name })
+      await expect.element(btn).toBeDisabled()
+      const el = btn.element()
+      const reason = document.getElementById(
+        el.getAttribute('aria-describedby')!.split(' ')[0]
+      )
+      expect(reason?.textContent).toBe('Requires admin:bug-reports:write')
+    }
+    expect(api.patches()).toHaveLength(0)
+  })
+
+  it('unknown permission source + PATCH 403: controls start enabled, the panel shows the permission', async () => {
+    const api = writableApi(report(), {
+      patch: () =>
+        apiError(403, 'permission_denied', {
+          required: 'admin:bug-reports:write',
+        }),
+    })
+    const { screen } = await showSheet(api.client)
+    await expect
+      .element(screen.getByRole('button', { name: 'Mark done' }))
+      .toBeEnabled()
+    await screen.getByRole('button', { name: 'Mark done' }).click()
+    await screen
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Mark done' })
+      .click()
+    await expect
+      .element(screen.getByText('admin:bug-reports:write'))
+      .toBeVisible()
+    expect(document.querySelector('dl')!.textContent).toContain('Open')
+  })
+
+  it.each([[false], [true]])(
+    'GET without a strong ETag (weak=%s): write controls disabled, no PATCH, Reload recovers',
+    async (weak) => {
+      let withTag = false
+      const { client, seen } = fakeApi(() =>
+        json(
+          report({ resolution_note: 'n' }),
+          200,
+          withTag ? { ETag: '"1"' } : weak ? { ETag: 'W/"1"' } : {}
+        )
+      )
+      const { screen } = await showSheet(client)
+      await expect
+        .element(screen.getByText("Can't save safely. Reload the report."))
+        .toBeVisible()
+      for (const name of ['Mark done', 'Edit note', 'Clear note'])
+        await expect
+          .element(screen.getByRole('button', { name }))
+          .toBeDisabled()
+      expect(
+        screen
+          .getByRole('button', { name: 'Mark done' })
+          .element()
+          .getAttribute('aria-describedby')
+      ).toContain('bug-report-missing-etag')
+      withTag = true
+      await screen.getByRole('button', { name: 'Reload' }).click()
+      await expect
+        .element(screen.getByRole('button', { name: 'Mark done' }))
+        .toBeEnabled()
+      expect(seen.some((r) => r.method === 'PATCH')).toBe(false)
+    }
+  )
+
+  it('done, then save a note: the second If-Match is the first response ETag', async () => {
+    const api = writableApi(report())
+    const { screen } = await showSheet(api.client)
+    await screen.getByRole('button', { name: 'Mark done' }).click()
+    await screen
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Mark done' })
+      .click()
+    await expect.element(screen.getByText('Carol')).toBeVisible()
+    await screen.getByRole('button', { name: 'Add note' }).click()
+    await screen.getByRole('textbox', { name: 'Resolution note' }).fill('x')
+    await screen.getByRole('button', { name: 'Save note' }).click()
+    await expect.poll(() => api.patches().length).toBe(2)
+    expect(api.patches()[0].headers.get('if-match')).toBe('"1"')
+    expect(api.patches()[1].headers.get('if-match')).toBe('"2"')
+  })
+
+  it('while the note is edited Mark done is disabled with a reason; Escape keeps a dirty draft open', async () => {
+    const api = writableApi(report())
+    const { screen } = await showSheet(api.client)
+    await screen.getByRole('button', { name: 'Add note' }).click()
+    await expect
+      .element(screen.getByRole('button', { name: 'Mark done' }))
+      .toBeDisabled()
+    await expect
+      .element(screen.getByText('Save or cancel the note first.'))
+      .toBeVisible()
+    await screen.getByRole('textbox', { name: 'Resolution note' }).fill('draft')
+    await userEvent.keyboard('{Escape}')
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Resolution note' }))
+      .toHaveValue('draft')
+  })
+
+  it('PII markers never reach status, alert or dialog titles', async () => {
+    const api = writableApi(report({ resolution_note: 'NOTE-MARKER' }), {
+      patch: () => apiError(503, 'unavailable'),
+    })
+    const { screen } = await showSheet(api.client)
+    await screen.getByRole('button', { name: 'Mark done' }).click()
+    await screen
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Mark done' })
+      .click()
+    await expect.element(screen.getByRole('alert')).toBeVisible()
+    const live = [
+      ...document.querySelectorAll(
+        '[role=status],[role=alert],[role=alertdialog] h2'
+      ),
+    ]
+      .map((e) => e.textContent)
+      .join(' ')
+    for (const pii of ['alice@example.com', 'Alice', 'NOTE-MARKER', 'Line one'])
+      expect(live + document.title).not.toContain(pii)
+  })
+
+  it('loading text is a status region', async () => {
+    const { client } = fakeApi(() => new Promise<Response>(() => {}))
+    const screen = await show(client)
+    await expect
+      .element(screen.getByRole('status').getByText('Loading bug report…'))
+      .toBeVisible()
   })
 
   it('attachments missing or empty → "None"; two → "2 images", no image request', async () => {
