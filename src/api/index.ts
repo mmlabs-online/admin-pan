@@ -15,6 +15,7 @@ export type { Account, AuthFailure, ResendOutcome } from './auth-client'
 export { appKey } from './config'
 export { resetPassword, verifyEmail } from './public-auth'
 export { createApiClient, unwrap, type ApiClient } from './client'
+export { ifMatchHeader, parseStrongEtag, unwrapWithEtag } from './etag'
 export type { paths, components } from './schema'
 
 let api: ApiClient | undefined

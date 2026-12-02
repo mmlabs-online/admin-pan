@@ -249,6 +249,18 @@ export const ACTIONS = {
     'admin:bug-reports:read',
     'GET /api/v1/bug-reports/{report_id}'
   ),
+  'bugReports.markDone': perm(
+    'admin:bug-reports:write',
+    'PATCH /api/v1/bug-reports/{report_id}'
+  ),
+  'bugReports.reopen': perm(
+    'admin:bug-reports:write',
+    'PATCH /api/v1/bug-reports/{report_id}'
+  ),
+  'bugReports.editNote': perm(
+    'admin:bug-reports:write',
+    'PATCH /api/v1/bug-reports/{report_id}'
+  ),
   'reports.create': reportsPending,
   'reports.update': reportsPending,
   'reports.run': reportsPending,

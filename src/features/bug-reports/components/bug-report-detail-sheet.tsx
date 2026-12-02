@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getApi, isApiError, type ApiClient, type components } from '@/api'
 import { formatDateTime } from '@/lib/format'
 import { toPlainLabel, toPlainText } from '@/lib/plain-label'
@@ -15,9 +15,16 @@ import {
 } from '@/components/ui/sheet'
 import { ForbiddenPanel } from '@/components/forbidden-panel'
 import { shortId } from '@/features/audit-log/lib/format'
-import { bugReportQueryOptions, bugReportsKeys } from '../api/queries'
+import {
+  bugReportQueryOptions,
+  bugReportsKeys,
+  type BugReportDetail,
+} from '../api/queries'
+import { BugReportActions } from './bug-report-actions'
+import { BugReportNote } from './bug-report-note'
 import { BugReportStatusBadge } from './bug-report-status-badge'
 import { ReleaseMatchLabel } from './release-match-label'
+import { useNoteEditSession, type NoteSession } from './use-note-edit-session'
 
 type Report = components['schemas']['BugReportRead']
 type Release = components['schemas']['ReleaseSummary']
@@ -47,13 +54,25 @@ export function BugReportDetailSheet({
       void queryClient.invalidateQueries({ queryKey: bugReportsKeys.lists() })
   }, [gone, queryClient])
 
-  const report = view.status === 'success' ? view.data : null
+  const detail = view.status === 'success' ? view.data : null
+  const report = detail?.report ?? null
+  const mutating =
+    useIsMutating({ mutationKey: bugReportsKeys.update(reportId) }) > 0
+  const session = useNoteEditSession(detail?.etag, mutating)
+  const [announcement, setAnnouncement] = useState('')
+  const reload = async (): Promise<BugReportDetail | undefined> => {
+    const r = await q.refetch()
+    return r.isError ? undefined : r.data
+  }
 
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         className='w-full overflow-y-auto sm:max-w-xl'
         onCloseAutoFocus={onCloseAutoFocus}
+        // A dirty note draft is not lost to a stray Escape or click.
+        onEscapeKeyDown={(e) => session.dirty && e.preventDefault()}
+        onInteractOutside={(e) => session.dirty && e.preventDefault()}
       >
         <SheetHeader className='pe-10'>
           <SheetTitle>Bug report {shortId(reportId)}</SheetTitle>
@@ -64,6 +83,9 @@ export function BugReportDetailSheet({
           </SheetDescription>
         </SheetHeader>
         <div className='px-4 pb-6'>
+          <p role='status' aria-live='polite' className='mb-2 text-sm'>
+            {announcement}
+          </p>
           {view.status === 'forbidden' ? (
             <ForbiddenPanel
               variant='inline'
@@ -79,10 +101,20 @@ export function BugReportDetailSheet({
                 Retry
               </Button>
             </div>
-          ) : report ? (
-            <DetailBody report={report} />
+          ) : detail ? (
+            <DetailBody
+              report={detail.report}
+              etag={detail.etag}
+              api={api}
+              session={session}
+              mutating={mutating}
+              reload={reload}
+              announce={setAnnouncement}
+            />
           ) : (
-            <p aria-busy='true'>Loading bug report…</p>
+            <p role='status' aria-busy='true'>
+              Loading bug report…
+            </p>
           )}
         </div>
       </SheetContent>
@@ -160,7 +192,25 @@ function ReleaseFields({ release }: { release: Release }) {
   )
 }
 
-function DetailBody({ report }: { report: Report }) {
+type BodyProps = {
+  report: Report
+  etag: string | null
+  api: ApiClient
+  session: NoteSession
+  mutating: boolean
+  reload: () => Promise<BugReportDetail | undefined>
+  announce: (text: string) => void
+}
+
+function DetailBody({
+  report,
+  etag,
+  api,
+  session,
+  mutating,
+  reload,
+  announce,
+}: BodyProps) {
   const { reporter, handler } = report
   const reporterName = reporter.display_name
     ? toPlainLabel(reporter.display_name)
@@ -171,6 +221,15 @@ function DetailBody({ report }: { report: Report }) {
 
   return (
     <div className='flex flex-col gap-6'>
+      <BugReportActions
+        report={report}
+        etag={etag}
+        api={api}
+        mutating={mutating}
+        editing={session.editing}
+        reload={reload}
+        announce={announce}
+      />
       <dl>
         <Field label='Status'>
           <BugReportStatusBadge status={report.status} />
@@ -253,16 +312,15 @@ function DetailBody({ report }: { report: Report }) {
         </p>
       </section>
 
-      <section className='space-y-2'>
-        <h3 className='font-semibold'>Resolution note (staff only)</h3>
-        {report.resolution_note ? (
-          <p dir='auto' className='text-sm break-words whitespace-pre-wrap'>
-            {toPlainText(report.resolution_note)}
-          </p>
-        ) : (
-          <p className='text-sm text-muted-foreground'>No note</p>
-        )}
-      </section>
+      <BugReportNote
+        report={report}
+        etag={etag}
+        api={api}
+        session={session}
+        mutating={mutating}
+        reload={reload}
+        announce={announce}
+      />
     </div>
   )
 }

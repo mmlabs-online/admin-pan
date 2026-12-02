@@ -69,6 +69,15 @@ describe('openapi snapshot', () => {
     }
   })
 
+  it('bug report GET and PATCH 200 declare an ETag header', () => {
+    for (const method of ['get', 'patch']) {
+      const op = spec.paths['/api/v1/bug-reports/{report_id}'][method] as {
+        responses: Record<string, { headers?: Record<string, unknown> }>
+      }
+      expect(op.responses['200'].headers?.ETag, method).toBeDefined()
+    }
+  })
+
   it('role read schemas carry assignment_count, is_org_owner, role_name, org_name as required', () => {
     const { schemas } = spec.components
     expect(schemas.RoleDefinitionRead.required).toEqual(
