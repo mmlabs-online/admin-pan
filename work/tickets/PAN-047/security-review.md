@@ -59,3 +59,43 @@
 - Optional refactor: break the `client.ts` ↔ `attachments.ts` import cycle (note 6).
 
 Files reviewed: `/home/user/admin-pan/src/api/client.ts`, `/home/user/admin-pan/src/api/attachments.ts`, `/home/user/admin-pan/src/api/index.ts`, `/home/user/admin-pan/src/features/bug-reports/components/use-attachment-viewer.ts`, `/home/user/admin-pan/src/features/bug-reports/components/bug-report-attachments.tsx`, `/home/user/admin-pan/src/features/bug-reports/data/errors.ts`, `/home/user/admin-pan/nginx/security-headers.conf`, `/home/user/admin-pan/scripts/smoke-image.sh`, `/home/user/admin-pan/docs/deploy.md`
+
+## Attempt 2
+
+## PAN-047 security review, attempt 2 (read-only; covers rework commit d1ccfb6 only)
+
+**Verdict: PASS.** The rework closes the blob URL leak (review Issue 1 and AC2). It adds no new XSS sink, no new way for the token or PII to leak, and does not change the CSP. I found no 🔴 blockers and no 🟡 should-fix items.
+
+**Checks I ran:** `pnpm typecheck` and `pnpm lint` passed. `pnpm test --run src/features/bug-reports` passed 3 times in a row (10 files, 148 tests each run). I did not rerun the full suite or `build`; the implementer's log records 3 full-suite runs of 140 files and 1334 tests, all green, and a build OK.
+
+### Findings
+
+🔴 Blockers: none.
+🟡 Should-fix: none.
+
+💭 Notes (no action needed for this ticket):
+
+1. **The leak fix is correct.** `src/features/bug-reports/components/use-attachment-viewer.ts`:
+   - `:26`: a `Set` ref tracks every URL the hook creates.
+   - `:52-53`: the URL goes into the set the moment it is created, before `setSlot`.
+   - `:74`: when the URL changes, the old one is revoked only if `live.current.delete(url)` succeeds.
+   - `:78-85`: on unmount, the hook aborts the request, revokes every URL still in the set, then clears it.
+
+   So every URL is revoked exactly once, including one created after `onSuccess` but before React shows it. That is the case where the full-suite test "revokes the previous URL when another attachment is opened" (`bug-report-attachments.test.tsx:143-153`) made 2 URLs and revoked 1. The `:51` abort check still stops any URL being made after Cancel or unmount. The unmount cleanup copies the set into a local (`const urls = live.current`); this is safe because the ref always holds the same `Set`. React StrictMode's extra mount/unmount in dev is harmless: the set is empty at mount and `ctrl.current` is null.
+
+2. **A URL can be held until the sheet closes (low impact).** Say one image finishes loading and the user clicks Hide, or opens another image, before React shows the first. That first URL never reaches the screen, so the cleanup at `:74` never runs for it. It stays in the set and is only revoked on unmount (`:82`). The memory is bounded and freed when the sheet closes: at most one image of 5 MiB or less per lost race. No change needed.
+
+3. **The new unmount test (`bug-report-attachments.test.tsx:165-189`, `it.each(['cancel','unmount'])`) does not test the leak fix.** It holds the response until after unmount, so the existing abort check at `:51` passes it with or without the `Set`; it would not fail against the attempt-1 code. It does what review Issue 2 asked (unmount while the request is in flight). The window it misses, where a URL exists but is not yet on screen when the component unmounts, is covered only by chance through `:143-153`. A test that is sure to hit that window would need to unmount inside the `onSuccess` → commit gap, for example by spying on `URL.createObjectURL` to call `screen.unmount()` right after creating the URL. Worth adding later; not required for this ticket.
+
+4. **The other changes in the commit raise no security concern.** In `bug-report-attachments.tsx`:
+   - The new `sr-only` `role=status` region (`:39-45`) shows only fixed strings.
+   - The Retry focus handler (`:105-114`) only moves focus within the same DOM; it does not read or write anything from API data.
+   - The `blob:` URL still appears only in `<img src>`.
+
+### Follow-ups (out of scope)
+- PAN test hardening: add a test that is sure to unmount between `createObjectURL` and the commit (note 3).
+- Attempt-1 follow-ups carry over unchanged: a pixel-dimension cap and a streaming read cap; org-admin-api re-encoding and EXIF stripping; breaking the `client.ts` ↔ `attachments.ts` import cycle.
+
+Files reviewed: `/home/user/admin-pan/src/features/bug-reports/components/use-attachment-viewer.ts`, `/home/user/admin-pan/src/features/bug-reports/components/bug-report-attachments.tsx`, `/home/user/admin-pan/src/features/bug-reports/components/bug-report-attachments.test.tsx`, `/home/user/admin-pan/work/tickets/PAN-047/review.md`, `/home/user/admin-pan/work/tickets/PAN-047/impl-log.md`
+
+Verdict: PASS. The blob URL tracking and revocation is correct and leak-free; there are no 🔴 or 🟡 findings, only the three 💭 notes.
