@@ -112,3 +112,63 @@ export async function showSheet(
     ),
   }
 }
+
+// Attachments: byte strings carry the right magic bytes (decoding is not under test).
+const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+const PNG_BYTES = b64(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+)
+const pad = (head: number[]) =>
+  Uint8Array.from([...head, 0, 0, 0, 0, 0, 0, 0, 0])
+export const IMAGE_BYTES = {
+  'image/png': PNG_BYTES,
+  'image/jpeg': pad([0xff, 0xd8, 0xff, 0xe0]),
+  'image/gif': pad([...'GIF89a'].map((c) => c.charCodeAt(0))),
+  'image/webp': pad([
+    ...[...'RIFF'].map((c) => c.charCodeAt(0)),
+    0,
+    0,
+    0,
+    0,
+    ...[...'WEBP'].map((c) => c.charCodeAt(0)),
+  ]),
+} as const
+
+export const ATT_ID = '0b9c6a2e-3f5d-4c1a-9a7e-1d2f3a4b5c11'
+export const ATT2_ID = '0b9c6a2e-3f5d-4c1a-9a7e-1d2f3a4b5c12'
+type Att = NonNullable<Report['attachments']>[number]
+export const makeAttachment = (
+  type: keyof typeof IMAGE_BYTES = 'image/png',
+  id = ATT_ID
+): Att => ({
+  id,
+  content_type: type,
+  size_bytes: IMAGE_BYTES[type].length,
+  created_at: '2026-11-10T09:00:00Z',
+})
+export const ATT_PNG = makeAttachment('image/png')
+export const ATT_GIF = makeAttachment('image/gif', ATT2_ID)
+
+export const imageResponse = (bytes: Uint8Array, type: string, status = 200) =>
+  new Response(bytes as BodyInit, { status, headers: { 'content-type': type } })
+
+/** GET report plus GET .../content (default: the PNG, or the image matching the attachment). */
+export function contentApi(
+  rep: Report,
+  content: (req: Request) => Response | Promise<Response> = (req) => {
+    const id = new URL(req.url).pathname.split('/').slice(-2)[0]
+    const a = rep.attachments?.find((x) => x.id === id)
+    const t = (a?.content_type ?? 'image/png') as keyof typeof IMAGE_BYTES
+    return imageResponse(IMAGE_BYTES[t], t)
+  }
+) {
+  const api = fakeApi((req) =>
+    new URL(req.url).pathname.endsWith('/content')
+      ? content(req)
+      : json(rep, 200, { ETag: '"1"' })
+  )
+  return {
+    ...api,
+    contentGets: () => api.seen.filter((r) => r.url.endsWith('/content')),
+  }
+}

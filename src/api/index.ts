@@ -15,6 +15,12 @@ export type { Account, AuthFailure, ResendOutcome } from './auth-client'
 export { appKey } from './config'
 export { resetPassword, verifyEmail } from './public-auth'
 export { createApiClient, unwrap, type ApiClient } from './client'
+export {
+  ALLOWED_IMAGE_TYPES,
+  MAX_ATTACHMENT_BYTES,
+  fetchBugReportAttachment,
+  isAttachmentRefused,
+} from './attachments'
 export { ifMatchHeader, parseStrongEtag, unwrapWithEtag } from './etag'
 export type { paths, components } from './schema'
 

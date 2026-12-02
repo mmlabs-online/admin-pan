@@ -316,3 +316,80 @@ describe('bearer transport (auth library)', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 })
+
+describe('attachment content bypass', () => {
+  const R = '0b9c6a2e-3f5d-4c1a-9a7e-1d2f3a4b5c01'
+  const A = '0b9c6a2e-3f5d-4c1a-9a7e-1d2f3a4b5c11'
+  const content = `/api/v1/bug-reports/${R}/attachments/${A}/content` as const
+  const png = () =>
+    new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), {
+      status: 200,
+      headers: { 'content-type': 'image/png' },
+    })
+  const get = (api: ReturnType<typeof setup>['api']) =>
+    api.GET(
+      '/api/v1/bug-reports/{report_id}/attachments/{attachment_id}/content',
+      {
+        params: { path: { report_id: R, attachment_id: A } },
+        parseAs: 'arrayBuffer',
+      }
+    )
+
+  it('an image/png 200 on the attachment content path is not read as text and not rejected', async () => {
+    const text = vi.spyOn(Response.prototype, 'text')
+    const clone = vi.spyOn(Response.prototype, 'clone')
+    const { api, seen } = setup(png)
+    const r = await get(api)
+    expect(seen[0].url).toBe(`${BASE}${content}`)
+    expect(r.data).toBeInstanceOf(ArrayBuffer)
+    expect(text).not.toHaveBeenCalled()
+    expect(clone).not.toHaveBeenCalled()
+    vi.restoreAllMocks()
+  })
+
+  it('a non-JSON 200 on any other path is still invalid_response', async () => {
+    const { api } = setup(png)
+    await expect(
+      api.GET('/api/v1/bug-reports/{report_id}', {
+        params: { path: { report_id: R } },
+      })
+    ).rejects.toMatchObject({ code: 'invalid_response' })
+  })
+
+  it.each(['text/html', 'image/svg+xml'])(
+    '%s 200 on the content path is still invalid_response',
+    async (type) => {
+      const { api } = setup(
+        () => new Response('<svg/>', { headers: { 'content-type': type } })
+      )
+      await expect(get(api)).rejects.toMatchObject({ code: 'invalid_response' })
+    }
+  )
+
+  it('a 404/503 envelope on the content path still maps to ApiError with code, details and retryAfter', async () => {
+    const { api } = setup(() =>
+      json(
+        {
+          error: {
+            code: 'attachment_storage_unavailable',
+            message: 'x',
+            details: { retryable: true },
+          },
+        },
+        503,
+        { 'retry-after': '30' }
+      )
+    )
+    await expect(get(api)).rejects.toMatchObject({
+      status: 503,
+      code: 'attachment_storage_unavailable',
+      details: { retryable: true },
+      retryAfter: 30,
+    })
+    const nf = setup(() => envelope(404, 'attachment_unavailable'))
+    await expect(get(nf.api)).rejects.toMatchObject({
+      status: 404,
+      code: 'attachment_unavailable',
+    })
+  })
+})
