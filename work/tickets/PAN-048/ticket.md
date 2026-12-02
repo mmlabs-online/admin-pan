@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Areas | api, ui, ux, auth, security, a11y |
 | Attempts | 0 |
@@ -32,5 +32,6 @@ PAN-041; PAN-046 (target of the bug-report link); org-admin-api ADM-033, ADM-034
 ## Notes / answers from owner
 - 2026-11-30 (owner): create this ticket, P2, after PAN-041.
 - The screen stays empty until app and deployment workflows report releases; admin-pan's own `release.yml` does not yet.
+- 2026-12-02 (orchestrator): the planner split this ticket for PR size. This ticket now covers slice 1 (read side: AC1–AC5 and the non-delete AC7 tests). Delete (AC6) moved to PAN-048b.
 
 ## Handoff
