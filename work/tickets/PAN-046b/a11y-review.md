@@ -61,3 +61,29 @@ Files reviewed (all under `/home/user/admin-pan/src/features/bug-reports/compone
 - `bug-report-note.tsx`
 - `bug-report-detail-sheet.tsx`
 - `use-note-edit-session.ts`
+
+## Attempt 2
+
+**PAN-046b a11y review, attempt 2 (read-only code review of commit 2965155; I did not run axe, a screen reader or the tests)**
+
+**Verdict: PASS. The attempt-1 🔴 is fixed and I found no new 🔴 or regression. The 🟡 items 2–6 from attempt 1 are still open and are non-blocking.**
+
+**Attempt-1 🔴 (3.3.1 / 4.1.3): fixed.**
+- Client validation, `src/features/bug-reports/components/bug-report-note.tsx:77-81`: after `setFieldError`, `areaRef.current?.focus()` now moves focus to the textarea.
+- Server `invalid` path, `bug-report-note.tsx:84-90`: `onError` focuses the textarea when `bugReportActionError(error,'note').kind === 'invalid'`.
+- Error paragraph, `bug-report-note.tsx:~139-145`: it now has `role='alert'`. `aria-invalid` and `aria-describedby` were already correct.
+- The textarea (`bug-report-note.tsx:117`) is never `disabled`, so the focus calls cannot silently fail.
+- `bug-report-note.test.tsx` (+8 lines) asserts `getByRole('alert')` has the expected text and that `document.activeElement` is the textarea, for both the client and the server `invalid` cases. The sheet test adds a PII-absence check for live regions after Mark done (success, 412, 403 and 404).
+
+**Regressions: none found.**
+- Focus and `role=alert` together may make some screen readers read the error twice. That is harmless.
+
+**Still open from attempt 1 (🟡, not addressed in this rework):**
+- 🟡 2. `bug-report-note.tsx:183-184` and `:194`: the Save and Cancel buttons are `disabled` while pending. Focus can be lost on a failure (2.4.3).
+- 🟡 3. `bug-report-detail-sheet.tsx:69-75`: Esc is blocked when the draft is dirty, but the X button discards it.
+- 🟡 4. `bug-report-note.tsx:~245`: after Clear-note dialog cancel, focus goes to Edit note, not the Clear button.
+- 🟡 5. `bug-report-note.tsx:98` and `:49/:57`, and `bug-report-actions.tsx:101`: focus restoration uses `setTimeout(0)`, which can race the React commit.
+- 🟡 6. `bug-report-status-dialog.tsx:78-92`: the success announcement fires while the sheet is `aria-hidden` behind the open dialog, so it may be dropped.
+
+**Follow-ups**
+- Run the Playwright axe scan and a screen-reader pass on the sheet once PAN-023 lands. This matters most for 🟡 5 and 6, which depend on timing.
