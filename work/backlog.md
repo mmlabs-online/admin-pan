@@ -64,7 +64,7 @@ Phases: **1. UI with mock data** (PAN-001…008, done) → **2. Foundations** (P
 | PAN-043 | Revoke an organization invitation | BACKLOG | P2 | api, ui, security, a11y | 0 | 2026-11-30 |
 | PAN-044 | Prevent lost updates with If-Match on organizations, entitlements and role permissions | BACKLOG | P2 | api, ui, security | 0 | 2026-11-30 |
 | PAN-045 | Export the audit log as CSV | BACKLOG | P2 | api, ui, security | 0 | 2026-11-30 |
-| PAN-046 | Bug reports: list, detail, mark done, reopen and note | BACKLOG | P2 | api, ui, ux, auth, security, a11y | 0 | 2026-11-30 |
+| PAN-046 | Bug reports: list, detail, mark done, reopen and note | PLANNING | P2 | api, ui, ux, auth, security, a11y | 0 | 2026-12-02 |
 | PAN-047 | Bug reports: view attached images | BACKLOG | P2 | api, ui, security, a11y | 0 | 2026-11-30 |
 | PAN-048 | Release log: live view, list, detail and delete | BACKLOG | P2 | api, ui, ux, auth, security, a11y | 0 | 2026-11-30 |
 
