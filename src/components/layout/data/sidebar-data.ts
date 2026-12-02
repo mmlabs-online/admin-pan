@@ -1,4 +1,5 @@
 import {
+  Bug,
   Building2,
   FileBarChart,
   KeyRound,
@@ -79,6 +80,12 @@ export const sidebarData: SidebarData = {
           url: '/audit-log',
           icon: ScrollText,
           permission: RP['/_authenticated/audit-log/'],
+        },
+        {
+          title: 'Bug reports',
+          url: '/bug-reports',
+          icon: Bug,
+          permission: RP['/_authenticated/bug-reports/'],
         },
       ],
     },

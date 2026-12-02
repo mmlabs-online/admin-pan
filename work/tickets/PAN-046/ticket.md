@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Areas | api, ui, ux, auth, security, a11y |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/45 |
 
 ## Goal
 Let staff triage the bug reports end users send from mmlabs apps: find them, read one, mark it done or reopen it, and keep a staff-only note.
@@ -31,3 +31,4 @@ PAN-041; org-admin-api ADM-029, ADM-038 (MERGED): `GET /api/v1/bug-reports`, `GE
 - 2026-11-30 (owner): create this ticket, P2, after PAN-041.
 - Images are PAN-047. Delete, video, notifications and a dashboard tile are out of v1.
 - 2026-11-30 (owner, access): super admin and the admins of each app. Super admin works today through `admin:*`. Per-app admins need org-admin-api support first (spec §5.8, Q16): not part of this ticket.
+- 2026-12-02 (orchestrator): the planner split this ticket for PR size. This ticket now covers slice 1 (read side: AC1 read, AC2, AC3, AC4 and their AC7 tests). Done, reopen, note, If-Match/412 and announcements (AC1 write, AC5, AC6) moved to PAN-046b.
