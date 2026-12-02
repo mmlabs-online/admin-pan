@@ -54,7 +54,7 @@ Phases: **1. UI with mock data** (PAN-001…008, done) → **2. Foundations** (P
 | PAN-034 | Apps — issue credentials by scope (slice 1; roles in PAN-034b) | DONE | P1 | ui, api, auth, security | 1 | 2026-11-27 |
 | PAN-034b | Apps — set an app's default, org-owner and super-admin roles | DONE | P1 | ui, api, auth, security | 0 | 2026-11-27 |
 | PAN-035 | User picker searches with POST /users/search (exact email), no email in the URL | DONE | P1 | api, ui, security | 0 | 2026-11-29 |
-| PAN-036 | Use the API's new role fields (assignment_count, is_org_owner, role_name, org_name) and 409 reasons | REVIEW | P2 | api, ui | 0 | 2026-11-29 |
+| PAN-036 | Use the API's new role fields (assignment_count, is_org_owner, role_name, org_name) and 409 reasons | DONE | P2 | api, ui | 1 | 2026-12-02 |
 | PAN-037 | Name sort is case- and accent-insensitive; add Members sort to the Apps list | BACKLOG | P3 | api, ui | 0 | 2026-11-29 |
 | PAN-038 | Access column on the Users list | DONE | P2 | api, ui, a11y | 1 | 2026-12-01 |
 | PAN-039 | Bulk assign a role to selected users | BACKLOG | P2 | api, ui, ux, auth, security, a11y | 0 | 2026-11-30 |
