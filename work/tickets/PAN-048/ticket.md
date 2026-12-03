@@ -5,11 +5,11 @@
 | State | DONE |
 | Priority | P2 |
 | Areas | api, ui, ux, auth, security, a11y |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-11-30 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/49 |
 | Gate | none |
-| Claimed by | claude@2026-12-02T10:18Z |
+| Claimed by | — |
 
 ## Goal
 Show super admins what is live and what was released for every app and environment.
@@ -35,3 +35,8 @@ PAN-041; PAN-046 (target of the bug-report link); org-admin-api ADM-033, ADM-034
 - 2026-12-02 (orchestrator): the planner split this ticket for PR size. This ticket now covers slice 1 (read side: AC1–AC5 and the non-delete AC7 tests). Delete (AC6) moved to PAN-048b.
 
 ## Handoff
+
+### 2026-12-02 → 2026-12-03 (claude, /run)
+- CONSULT: ux-architect, frontend-developer. PLAN: planner (split; delete moved to PAN-048b). IMPLEMENT: implementer attempt 1 (f12c69a).
+- REVIEW: reviewer PASS; accessibility-auditor PASS (no blockers; 3 should-fix items as follow-ups). Both were paused by a usage limit and resumed.
+- PR: https://github.com/mmlabs-online/admin-pan/pull/49. Next: PAN-048b.
