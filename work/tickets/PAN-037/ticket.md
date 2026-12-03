@@ -2,12 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Areas | api, ui |
 | Attempts | 0 |
 | Created | 2026-11-29 |
 | PR | — |
+| Gate | none |
+| Claimed by | claude@2026-12-03T06:52Z |
 
 ## Goal
 org-admin-api now sorts organizations and apps by name case- and accent-insensitively (Vietnamese-friendly), and apps can be sorted by `member_count`. Make the UI rely on that order and offer the new sort.

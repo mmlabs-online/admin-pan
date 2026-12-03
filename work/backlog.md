@@ -55,7 +55,7 @@ Phases: **1. UI with mock data** (PAN-001…008, done) → **2. Foundations** (P
 | PAN-034b | Apps — set an app's default, org-owner and super-admin roles | MERGED | P1 | ui, api, auth, security | 0 | 2026-11-27 |
 | PAN-035 | User picker searches with POST /users/search (exact email), no email in the URL | MERGED | P1 | api, ui, security | 0 | 2026-11-29 |
 | PAN-036 | Use the API's new role fields (assignment_count, is_org_owner, role_name, org_name) and 409 reasons | MERGED | P2 | api, ui | 1 | 2026-12-02 |
-| PAN-037 | Name sort is case- and accent-insensitive; add Members sort to the Apps list | BACKLOG | P3 | api, ui | 0 | 2026-11-29 |
+| PAN-037 | Name sort is case- and accent-insensitive; add Members sort to the Apps list | PLANNING | P3 | api, ui | 0 | 2026-11-29 |
 | PAN-038 | Access column on the Users list | MERGED | P2 | api, ui, a11y | 1 | 2026-12-01 |
 | PAN-039 | Bulk assign a role to selected users | BACKLOG | P2 | api, ui, ux, auth, security, a11y | 0 | 2026-11-30 |
 | PAN-040 | Filter users by app and role | BACKLOG | P2 | api, ui, a11y | 0 | 2026-11-30 |
@@ -68,7 +68,7 @@ Phases: **1. UI with mock data** (PAN-001…008, done) → **2. Foundations** (P
 | PAN-046b | Bug reports: mark done, reopen and resolution note (If-Match) | MERGED | P2 | api, ui, ux, auth, security, a11y | 2 | 2026-12-02 |
 | PAN-047 | Bug reports: view attached images | MERGED | P2 | api, ui, security, a11y | 2 | 2026-12-02 |
 | PAN-048 | Release log: live view, list and detail (slice 1; delete in PAN-048b) | MERGED | P2 | api, ui, ux, auth, security, a11y | 1 | 2026-12-03 |
-| PAN-048b | Release log: delete a release | DONE | P2 | api, ui, security, a11y | 1 | 2026-12-03 |
+| PAN-048b | Release log: delete a release | MERGED | P2 | api, ui, security, a11y | 1 | 2026-12-03 |
 
 Order of work (dependencies): PAN-001 → PAN-002…008 → PAN-009 → PAN-010 → PAN-011 → PAN-013, PAN-014, PAN-015 → PAN-016 → PAN-012, PAN-019, PAN-022, PAN-023 → PAN-025 → PAN-026 → PAN-027 (after PAN-015) → PAN-019, PAN-028 → PAN-017, PAN-018, PAN-020, PAN-021, PAN-024 · PAN-029 (after PAN-014, PAN-015; org-admin-api ADM-020, USR-18) → BUG-002 → PAN-030, PAN-031 · BUG-003 → PAN-032; BUG-003 → PAN-033 (after a fixed @mmlabs/auth-client release; library ticket needed) · PAN-034 (after PAN-015, PAN-015b, PAN-027; org-admin-api ADM-034, ADM-041, USR-29) → PAN-034b (org-admin-api USR-06c, USR-38) · PAN-035 (after PAN-015c; org-admin-api USR-28) · PAN-036 (after PAN-015b, PAN-015c; org-admin-api USR-26, USR-27) · PAN-037 (after PAN-029; org-admin-api ADM-026) · PAN-041 → PAN-042 → PAN-038 → PAN-039; PAN-042 → PAN-040 (org-admin-api USR-34, USR-35, USR-36, all MERGED) · PAN-041 → PAN-043, PAN-044 (org-admin-api ADM-024, USR-24), PAN-045 (org-admin-api ADM-022) · PAN-041 → PAN-046 → PAN-046b, PAN-047, PAN-048 → PAN-048b (org-admin-api ADM-029, ADM-030, ADM-033, ADM-034, ADM-036, ADM-038, all MERGED).
 Waiting on org-admin-api (state 2026-11-16, origin/main 0899731): PAN-010b ← new org-admin-api ticket allowing resend for `admin` (ADM-002d refuses it) · PAN-011 ← an endpoint returning the caller's effective admin permissions (no ticket yet) · PAN-018 ← USR-06 · PAN-019 ← ADM-006. Met: USR-08, ADM-002, ADM-002b, ADM-004, ADM-012.
