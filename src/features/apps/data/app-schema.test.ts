@@ -143,12 +143,21 @@ describe('appsSearchSchema', () => {
         status: 'gone',
         join_policy: ['open'],
         org_mode: 'maybe',
-        sort: 'member_count',
+        sort: 'members',
         q: '',
         page: 'x',
       })
     ).toEqual({ page: 1 })
     expect(appsSearchSchema.parse({ sort: 'key' }).sort).toBeUndefined()
     expect(appsSearchSchema.parse({ sort: '-key' }).sort).toBe('-key')
+  })
+
+  it('parses member_count and -member_count', () => {
+    expect(appsSearchSchema.parse({ sort: 'member_count' }).sort).toBe(
+      'member_count'
+    )
+    expect(appsSearchSchema.parse({ sort: '-member_count' }).sort).toBe(
+      '-member_count'
+    )
   })
 })

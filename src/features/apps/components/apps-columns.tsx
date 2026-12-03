@@ -1,13 +1,13 @@
 import { type ColumnDef } from '@tanstack/react-table'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatNumber } from '@/lib/format'
 import { SortButton } from '@/components/data-table/sort-button'
 import { type App } from '../data/app-schema'
 import { joinPolicyLabels, orgModeLabels } from '../data/data'
 import { AppStatusBadge } from './app-status-badge'
 import { AppsRowActions } from './apps-row-actions'
 
-// No Members column yet (follow-up: `member_count` exists on AppRead). Only the
-// columns the API can sort by (key, name, created_at) have a sort button.
+// Only the columns the API can sort by (key, name, created_at, member_count)
+// have a sort button.
 export const appsColumns: ColumnDef<App>[] = [
   {
     accessorKey: 'key',
@@ -43,6 +43,11 @@ export const appsColumns: ColumnDef<App>[] = [
     accessorFn: (row) => row.origins.length,
     header: 'Origins',
     enableSorting: false,
+  },
+  {
+    accessorKey: 'member_count',
+    header: ({ column }) => <SortButton column={column} title='Members' />,
+    cell: ({ row }) => formatNumber(row.original.member_count),
   },
   {
     accessorKey: 'created_at',

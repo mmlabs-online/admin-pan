@@ -620,4 +620,46 @@ describe('OrganizationsTable', () => {
       .element(screen.getByRole('button', { name: 'Reset filters' }))
       .not.toBeInTheDocument()
   })
+
+  it('keeps the API row order for mixed-case and accented names (default, name, -name)', async () => {
+    const asc = ['alpha', 'Ánh Dương', 'bảo an', 'Cường', 'Zoë']
+    const orders: Record<string, string[]> = {
+      '': ['Zoë', 'alpha', 'Cường', 'Ánh Dương', 'bảo an'],
+      name: asc,
+      '-name': [...asc].reverse(),
+    }
+    const { client, seen } = fakeApi((req) =>
+      json(
+        orgsPage(
+          orders[param(req, 'sort') ?? ''].map((name, i) => ({
+            ...ORGS[0],
+            id: `00000000-0000-4000-8000-00000000000${i}`,
+            slug: `org-${i}`,
+            name,
+          }))
+        )
+      )
+    )
+    const screen = await renderOrganizations(client)
+    const names = () =>
+      screen
+        .getByRole('table', { name: 'Organizations' })
+        .getByRole('row')
+        .elements()
+        .slice(1)
+        .map((r) => r.querySelectorAll('td')[0].textContent)
+    await expect.poll(names).toEqual(orders[''])
+    expect(param(listCalls(seen)[0], 'sort')).toBeNull()
+    const nameButton = screen.getByRole('button', { name: 'Name', exact: true })
+    await userEvent.click(nameButton)
+    await expect
+      .poll(() => param(listCalls(seen).slice(-1)[0], 'sort'))
+      .toBe('name')
+    await expect.poll(names).toEqual(orders.name)
+    await userEvent.click(nameButton)
+    await expect
+      .poll(() => param(listCalls(seen).slice(-1)[0], 'sort'))
+      .toBe('-name')
+    await expect.poll(names).toEqual(orders['-name'])
+  })
 })
