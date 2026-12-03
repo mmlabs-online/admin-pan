@@ -30,7 +30,7 @@ Phases: **1. UI with mock data** (PAN-001…008, done) → **2. Foundations** (P
 | PAN-015 | Apps registry and app permissions on the real API | MERGED | P1 | api, ui, auth | 1 | 2026-11-17 |
 | PAN-015b | Roles and role permissions on the real API | MERGED | P1 | api, ui, auth | 0 | 2026-11-18 |
 | PAN-015c | Role assignments (assign, revoke, holders of a role) on the real API | MERGED | P1 | api, ui, auth, security | 1 | 2026-11-18 |
-| PAN-049 | Org picker in Assign role: searchable select with a pre-selected organization | IN_PROGRESS | P2 | ui, ux, security, a11y | 0 | 2026-12-03 |
+| PAN-049 | Org picker in Assign role: searchable select with a pre-selected organization | REVIEW | P2 | ui, ux, security, a11y | 0 | 2026-12-03 |
 | PAN-016 | Audit log on the real API | MERGED | P2 | api, ui | 1 | 2026-11-17 |
 | PAN-017 | User sessions: list and revoke | MERGED | P2 | api, ui, security | 1 | 2026-11-17 |
 | PAN-018 | Organization members and invitations | MERGED | P3 | api, ui | 0 | 2026-11-26 |
