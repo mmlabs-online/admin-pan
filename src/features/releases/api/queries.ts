@@ -1,14 +1,23 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query'
 import {
   getApi,
+  isApiError,
   toPageParams,
   unwrap,
   type ApiClient,
   type components,
   type paths,
 } from '@/api'
+import { type MutationSuccessOptions } from '@/lib/mutation-success'
 import { APP_KEY_PATTERN } from '@/features/apps/data/app-schema'
+import { isUnknownOutcome } from '@/features/apps/data/errors'
 import { toAuditRange } from '@/features/audit-log/lib/format'
+import { bugReportsKeys } from '@/features/bug-reports/api/queries'
 import { type ReleasesSearch } from '../data/search'
 
 export type ReleasesListParams = NonNullable<
@@ -114,5 +123,51 @@ export function releaseQueryOptions(id: string, api: ApiClient = getApi()) {
         })
       ),
     staleTime: 0,
+  })
+}
+
+export type DeleteReleaseResult = 'deleted' | 'already_deleted'
+
+/**
+ * DELETE /api/v1/releases/{release_id} (204) — admin:*. Never optimistic (R9).
+ * A 404 means it is already gone, so it counts as success. The detail query is
+ * not invalidated: the open sheet would refetch and flash "no longer exists".
+ */
+export function useDeleteReleaseMutation(
+  api: ApiClient = getApi(),
+  options?: MutationSuccessOptions<DeleteReleaseResult, string>
+) {
+  const queryClient = useQueryClient()
+  const invalidate = () => {
+    for (const queryKey of [
+      releasesKeys.lists(),
+      releasesKeys.lives(),
+      bugReportsKeys.all,
+    ])
+      void queryClient.invalidateQueries({ queryKey })
+  }
+  return useMutation({
+    mutationFn: async (id: string): Promise<DeleteReleaseResult> => {
+      try {
+        unwrap(
+          await api.DELETE('/api/v1/releases/{release_id}', {
+            params: { path: { release_id: id } },
+          })
+        )
+        return 'deleted'
+      } catch (e) {
+        if (isApiError(e, 404)) return 'already_deleted'
+        throw e
+      }
+    },
+    retry: false,
+    meta: { handlesOwnErrors: true },
+    onSuccess: (data, vars) => {
+      invalidate()
+      options?.onSuccess?.(data, vars)
+    },
+    onError: (error) => {
+      if (isUnknownOutcome(error)) invalidate()
+    },
   })
 }

@@ -267,6 +267,7 @@ export const ACTIONS = {
     'admin:bug-reports:write',
     'PATCH /api/v1/bug-reports/{report_id}'
   ),
+  'releases.delete': perm('admin:*', 'DELETE /api/v1/releases/{release_id}'),
   'reports.create': reportsPending,
   'reports.update': reportsPending,
   'reports.run': reportsPending,

@@ -8,14 +8,24 @@ import {
 } from '@tanstack/react-router'
 import { type ApiClient } from '@/api'
 import { apiError, fakeApi, json, testQueryClient } from '@/test-utils/api'
+import { WithPermissions } from '@/test-utils/permissions'
 import { describe, expect, it } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
+import { type AdminPermission } from '@/lib/permissions/registry'
 import { ReleaseDetailSheet } from './release-detail-sheet'
 import { REL, detail } from './test-fixtures'
 
 // The sheet renders router <Link>s, so it needs a router around it.
-function show(client: ApiClient, qc = testQueryClient()) {
+function show(
+  client: ApiClient,
+  qc = testQueryClient(),
+  opts: {
+    granted?: AdminPermission[]
+    onClose?: () => void
+    onDeleted?: (id: string) => void
+  } = {}
+) {
   const root = createRootRoute()
   const router = createRouter({
     routeTree: root.addChildren([
@@ -23,7 +33,12 @@ function show(client: ApiClient, qc = testQueryClient()) {
         getParentRoute: () => root,
         path: '/',
         component: () => (
-          <ReleaseDetailSheet releaseId={REL} onClose={() => {}} api={client} />
+          <ReleaseDetailSheet
+            releaseId={REL}
+            onClose={opts.onClose ?? (() => {})}
+            onDeleted={opts.onDeleted}
+            api={client}
+          />
         ),
       }),
       createRoute({
@@ -34,10 +49,17 @@ function show(client: ApiClient, qc = testQueryClient()) {
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
-  return render(
+  const tree = (
     <QueryClientProvider client={qc}>
       <RouterProvider router={router} />
     </QueryClientProvider>
+  )
+  return render(
+    opts.granted ? (
+      <WithPermissions granted={opts.granted}>{tree}</WithPermissions>
+    ) : (
+      tree
+    )
   )
 }
 
@@ -231,5 +253,37 @@ describe('ReleaseDetailSheet', () => {
     fail = false
     await userEvent.click(b.getByRole('button', { name: 'Retry' }))
     await expect.element(b.getByText('Fix the save button')).toBeVisible()
+  })
+
+  it('Delete button: shown with admin:*, hidden without it', async () => {
+    const { client } = withRelease(detail())
+    const yes = await show(client, testQueryClient(), { granted: ['admin:*'] })
+    await expect
+      .element(yes.getByRole('button', { name: 'Delete release' }))
+      .toBeVisible()
+    await yes.unmount()
+    const no = await show(client, testQueryClient(), {
+      granted: ['admin:audit:read'],
+    })
+    await expect.element(no.getByText('Fix the save button')).toBeVisible()
+    expect(
+      no.getByRole('button', { name: 'Delete release' }).elements()
+    ).toHaveLength(0)
+  })
+
+  it('no Delete button while the detail is loading or failed', async () => {
+    const loading = fakeApi(() => new Promise<Response>(() => {}))
+    const a = await show(loading.client)
+    await expect.element(a.getByRole('status')).toBeVisible()
+    expect(a.getByRole('button', { name: /delete/i }).elements()).toHaveLength(
+      0
+    )
+    await a.unmount()
+    const failed = fakeApi(() => apiError(500, 'internal_error'))
+    const b = await show(failed.client)
+    await expect.element(b.getByRole('alert')).toBeVisible()
+    expect(b.getByRole('button', { name: /delete/i }).elements()).toHaveLength(
+      0
+    )
   })
 })

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { type ApiClient } from '@/api'
 import { type NavigateFn } from '@/hooks/use-table-url-state'
@@ -8,6 +9,7 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { releasesKeys } from './api/queries'
 import { ReleaseDetailSheet } from './components/release-detail-sheet'
 import { ReleasesFilters } from './components/releases-filters'
 import { ReleasesLive } from './components/releases-live'
@@ -60,6 +62,21 @@ export function ReleasesPage({ search: rawSearch, navigate, api }: PageProps) {
   useEffect(() => {
     navigateRef.current = navigate
   }, [navigate])
+  const queryClient = useQueryClient()
+  // After a delete: focus the list heading, and drop the deleted detail query
+  // only once the sheet is gone (removing it earlier would refetch a 404).
+  const focusHeadingNext = useRef(false)
+  const pendingRemoval = useRef<string | null>(null)
+  useEffect(() => {
+    const id = pendingRemoval.current
+    if (id && id !== search.release) {
+      queryClient.removeQueries({
+        queryKey: releasesKeys.detail(id),
+        exact: true,
+      })
+      pendingRemoval.current = null
+    }
+  }, [search.release, queryClient])
   const onOpen = useCallback((row: { id: string }, opener: HTMLElement) => {
     lastOpener.current = opener
     navigateRef.current({ search: (prev) => ({ ...prev, release: row.id }) })
@@ -94,7 +111,18 @@ export function ReleasesPage({ search: rawSearch, navigate, api }: PageProps) {
           onClose={() =>
             navigate({ search: (prev) => ({ ...prev, release: undefined }) })
           }
+          onDeleted={(id) => {
+            focusHeadingNext.current = true
+            pendingRemoval.current = id
+            navigate({ search: (prev) => ({ ...prev, release: undefined }) })
+          }}
           onCloseAutoFocus={(e) => {
+            if (focusHeadingNext.current) {
+              focusHeadingNext.current = false
+              e.preventDefault()
+              document.getElementById('releases-all-heading')?.focus()
+              return
+            }
             const opener = lastOpener.current
             if (opener?.isConnected) {
               e.preventDefault()
