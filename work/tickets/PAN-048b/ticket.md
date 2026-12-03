@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Areas | api, ui, security, a11y |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | PR | — |
 | Gate | none |
-| Claimed by | |
+| Claimed by | claude@2026-12-03T04:48Z |
 
 ## Goal
 Slice 2 of PAN-048 (split by the planner, 2026-12-02, for PR size): let super admins delete a wrong release record from the release detail sheet.
