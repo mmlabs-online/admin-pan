@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, security, a11y |
 | Gate | none |
 | Depends on | PAN-015c |
 | Needs Ming | — |
-| Attempts | 1 |
+| Attempts | 2 |
 | Created | 2026-12-03 |
 | Claimed by | claude@2026-12-03T10:28Z |
 | PR | — |

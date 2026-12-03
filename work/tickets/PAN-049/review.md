@@ -58,3 +58,52 @@ None. a11y-review.md attempt 1 has no 🔴. Its 🟡 items are: the cmdk input l
 - PAN-039: the bulk confirm must name the org (name + slug) and the user count.
 - `org-admin-api: list a user's organization memberships` (for a better default, A1), if Ming wants it.
 - Ming verification after merge (from plan): on production, assign with Scope = One organization once with the default org and once with a searched org, and check the org in the user's access. In the PR, confirm A1 (default rule), A2 (no extra confirm for non-privileged org grants) and A3 (page size 50).
+
+## Attempt 2 — 2026-12-03
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use Prettier code style!"
+- `pnpm typecheck`: exit 0
+- `pnpm lint`: exit 0, no findings
+- `pnpm api:types && git diff --exit-code src/api/schema.d.ts`: exit 0, schema unchanged
+- `pnpm test` (PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium): exit 0, "Test Files 148 passed (148) / Tests 1420 passed (1420)". This matches impl-log attempt 2 (one more test than attempt 1).
+- `pnpm build`: exit 0, "built in 1.39s"
+- e2e: not required (no routing or auth-flow change)
+
+### Issue 1 (attempt 1): fixed
+- New test at role-assign-dialog.test.tsx:658, "privileged role + One organization: the confirm step names the org with its slug…". It serves a privileged calechip `operator` through `assignmentsServer({ orgs, over })`, picks App, Role and One organization, waits for the trigger to show `Acme Corp`, and clicks `Review grant`. It then asserts that the dialog shows `/Acme Corp \(acme\)/` and that no POST was sent. Finally it clicks `Grant role` and asserts exactly one POST with body `{ role_id: OP_ID, org_id: ACME.id }`.
+- The text assertion targets the confirm step. In confirm phase the dialog renders only the confirm branch (role-assign-dialog.tsx:334-340), so the form summary at :609 is not mounted.
+- No product code changed for Issue 1, as instructed.
+
+### Acceptance criteria
+- [x] AC1, AC2, AC4: the evidence from attempt 1 still holds and those tests still pass. AC4 is also improved by the a11y changes below.
+- [x] AC3: the confirm step now has its own test (:658), alongside the grant, search and app-change evidence from attempt 1.
+- [x] AC5: every planned test category is now present.
+
+### Scope
+Attempt 2 changed assign-pickers.tsx, role-assign-dialog.test.tsx and impl-log.md. All three are in the plan's file list or are work files. Commit f697783 touches only the board and ticket state (orchestrator).
+
+### a11y changes (attempt-1 🟡 items): no regression found
+- `<Command label='Search organizations'>` and `<CommandList label='Organizations'>` give the input and the list specific names (items 1 and 7).
+- `aria-controls` / `listId` are removed (item 6). The trigger keeps `aria-haspopup='listbox'` and `aria-expanded`.
+- The state nodes (forbidden, retry, loading, searching, empty, "More than N") now sit outside `CommandList`, so the listbox holds only options (item 2). `CommandList` is mounted only when there are items. Keyboard selection still works: the tests at :1178 and :1195 pass.
+- The chosen option has an sr-only ", selected" (item 3). `CommandItem` keeps `value={org.id}`, so the extra text does not change cmdk's value or `onSelect`.
+- The always-mounted sr-only status region (assign-pickers.tsx:554) now announces loading, searching, "No organizations match" and "N organizations. Use arrow keys." while the list is open (item 4). It also announces "Loading organizations" while closed before a default exists (item 5). Once the list closes it falls back to the selection or default message, so the default-selection notice is kept. The in-list `role=status` attributes were dropped, so there is no duplicate live region. The loading test (:470) asserts both the visible text and the announced status.
+- The retry block keeps `role='alert'`.
+- The other pickers' `role=status` nodes (:209, :213, :243) are untouched.
+
+### Rules (CLAUDE.md)
+No new violations. Attempt 2 adds no network, auth, URL or HTML-sink change. The R9 confirmation path is now covered by a test.
+
+### Blockers from review agents
+None. The attempt-1 a11y 🟡 items 1, 2, 3, 4, 6 and 7 are addressed. Item 5 is partly addressed: loading is announced, and `aria-busy` remains optional.
+
+### Nits (do not block)
+- 💭 The new test's name says "Back sends nothing", but the test never clicks Back. It checks that no POST is sent before Confirm. Rename it, or add a Back step.
+- 💭 No test asserts the sr-only ", selected" text or the "N organizations. Use arrow keys." announcement. Cheap to add with the PAN-023 axe follow-up.
+- 💭 Still open from attempt 1: invalidate `['organizations','picker']` on `unknown_org`.
+
+### Follow-ups (out of scope)
+- From attempt 1 (still open): PAN-039 bulk confirm naming the org; the org-admin-api user-memberships endpoint (A1); an axe check once PAN-023 lands; manual VoiceOver/NVDA verification.
+- Ming verification after merge (from plan): on production, assign with Scope = One organization once with the default org and once with a searched org, and check the org in the user's access. In the PR, confirm A1 (default rule), A2 (no extra confirm for non-privileged org grants) and A3 (page size 50).
