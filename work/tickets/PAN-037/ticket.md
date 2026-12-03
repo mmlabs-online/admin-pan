@@ -7,9 +7,9 @@
 | Areas | api, ui |
 | Attempts | 1 |
 | Created | 2026-11-29 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/51 |
 | Gate | none |
-| Claimed by | claude@2026-12-03T06:52Z |
+| Claimed by | |
 
 ## Goal
 org-admin-api now sorts organizations and apps by name case- and accent-insensitively (Vietnamese-friendly), and apps can be sorted by `member_count`. Make the UI rely on that order and offer the new sort.
@@ -29,3 +29,11 @@ PAN-029 (DONE); org-admin-api ADM-026 (MERGED, main 1b0f03e: `name`/`-name` = `l
 ## Notes / answers from owner
 - 2026-11-29 (owner): sort by name is now case- and accent-insensitive.
 - org-admin-api's merge gate M-10 (ICU collation `und-x-icu` on prod) must hold, or every name sort answers 500 — an API deploy matter, not a UI one.
+
+## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 5, ~201k subagent tokens (frontend-developer×1 28k, planner×1 69k, implementer×1 39k, reviewer×1 41k, accessibility-auditor×1 25k; agent default models).
+- Done: consult → plan (READY, no gate; Members column restored as in-scope, A2) → implement attempt 1 (21cc4d5) → review PASS (full suite 1405/1405) + a11y no blockers → PR https://github.com/mmlabs-online/admin-pan/pull/51.
+- In progress / next: Ming reviews and merges PR #51.
+- Gotchas: name sort on prod needs org-admin-api gate M-10 (ICU collation). Board updated on the session branch.
