@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 2 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T10:28Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/52 |
 
 ## Goal
 When staff assign a role scoped to one organization, they should pick the organization from a select box that already lists organizations, can be filtered by typing, and has one organization chosen by default, instead of typing a term and pressing Search before anything can be chosen.
@@ -51,3 +51,9 @@ When staff assign a role scoped to one organization, they should pick the organi
 - 2026-12-03 (owner): chose option (b): searchable select with one organization pre-selected, accepting the change to the appsec F1 explicit-selection rule for this picker.
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 9, ~458k subagent tokens (frontend-developer×1 49k, ux-architect×1 36k, planner×1 75k, implementer×2 84k+37k, reviewer×2 64k+33k, accessibility-auditor×2 39k+31k; agent default models).
+- Done: consult (ui, ux; security skipped by the 2-consultant cap, covered by planner and reviewer) → plan READY (A1 default rule, A2 no extra confirm, A3 page size 50; decision D1 recorded) → implement attempt 1 (82c3fa4) → REWORK (missing privileged + org confirm test) → attempt 2 (e25495b, test + 7 a11y fixes) → review PASS, a11y PASS → PR https://github.com/mmlabs-online/admin-pan/pull/52.
+- In progress / next: Ming confirms A1–A3 and merges PR #52.
+- Gotchas: API returns 422 on a blank `q` for GET /organizations; cmdk's Command needs `label` or the input's name can be empty; keep non-option nodes outside CommandList (role=listbox).
