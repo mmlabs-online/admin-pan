@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   RouterProvider,
   createMemoryHistory,
@@ -8,14 +8,15 @@ import {
   createRouter,
 } from '@tanstack/react-router'
 import { type ApiClient } from '@/api'
-import { apiError, fakeApi, testQueryClient } from '@/test-utils/api'
+import { apiError, fakeApi, json, testQueryClient } from '@/test-utils/api'
+import { WithPermissions } from '@/test-utils/permissions'
 import { describe, expect, it } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 import { type NavigateFn } from '@/hooks/use-table-url-state'
 import { toAuditRange } from '@/features/audit-log/lib/format'
 import { ReleasesPage } from '..'
-import { page, summary } from './test-fixtures'
+import { REL, detail, page, summary } from './test-fixtures'
 
 const ID = (n: number) => `0b9c6a2e-3f5d-4c1a-9a7e-1d2f3a4b5c${10 + n}`
 
@@ -37,9 +38,11 @@ const ROWS = [
 function Harness({
   client,
   initial = {},
+  qc = testQueryClient(),
 }: {
   client: ApiClient
   initial?: Record<string, unknown>
+  qc?: QueryClient
 }) {
   const Page = () => {
     const [search, setSearch] = useState<Record<string, unknown>>(initial)
@@ -62,14 +65,19 @@ function Harness({
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
   return (
-    <QueryClientProvider client={testQueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <WithPermissions granted={['admin:*']}>
+      <QueryClientProvider client={qc}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </WithPermissions>
   )
 }
 
-const renderPage = (client: ApiClient, initial?: Record<string, unknown>) =>
-  render(<Harness client={client} initial={initial} />)
+const renderPage = (
+  client: ApiClient,
+  initial?: Record<string, unknown>,
+  qc?: QueryClient
+) => render(<Harness client={client} initial={initial} qc={qc} />)
 
 const LIST = '/api/v1/releases'
 const listReqs = (seen: Request[]) =>
@@ -341,5 +349,60 @@ describe('ReleasesTable filters, sort, paging and detail', () => {
     await expect
       .poll(() => document.activeElement?.getAttribute('aria-label'))
       .toBe('Open release 1.9.0 of admin (Staging)')
+  })
+})
+
+describe('ReleasesTable delete', () => {
+  it('the page has no Delete button outside the detail sheet', async () => {
+    const { client } = api(() => page(ROWS))
+    const screen = await renderPage(client)
+    await expect.element(screen.getByText('1.9.0')).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: /delete/i }).elements()
+    ).toHaveLength(0)
+  })
+
+  it('delete from the sheet: the sheet closes, the list refetches, "This release no longer exists" never renders, the detail query is removed, and focus lands on the "All releases" heading', async () => {
+    let deleted = false
+    const qc = testQueryClient()
+    const { client, seen } = fakeApi((req) => {
+      const path = new URL(req.url).pathname
+      if (req.method === 'DELETE') {
+        deleted = true
+        return new Response(null, { status: 204 })
+      }
+      if (path === `/api/v1/releases/${REL}`)
+        return deleted ? apiError(404, 'not_found') : json(detail())
+      if (path === LIST) return page(deleted ? [] : [summary({ id: REL })])
+      return page([])
+    })
+    const screen = await renderPage(client, { release: REL }, qc)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Delete release', exact: true })
+    )
+    await userEvent.click(
+      screen
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Delete release' })
+    )
+    await expect.poll(() => searchState().release).toBeUndefined()
+    await expect
+      .poll(() => document.activeElement?.id)
+      .toBe('releases-all-heading')
+    await expect.poll(() => listReqs(seen).length).toBe(2)
+    await expect
+      .poll(() => qc.getQueryState(['releases', 'detail', REL]))
+      .toBeUndefined()
+    expect(document.body.textContent).not.toContain(
+      'This release no longer exists'
+    )
+    expect(
+      seen.filter(
+        (r) =>
+          r.method === 'GET' &&
+          new URL(r.url).pathname === `/api/v1/releases/${REL}`
+      )
+    ).toHaveLength(1)
+    expect(listRows().some((r) => r.textContent!.includes('1.4.0'))).toBe(false)
   })
 })

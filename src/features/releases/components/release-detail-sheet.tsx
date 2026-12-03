@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { getApi, isApiError, type ApiClient } from '@/api'
@@ -15,6 +15,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { ForbiddenPanel } from '@/components/forbidden-panel'
+import { Can } from '@/components/permissions/can'
 import {
   releaseQueryOptions,
   releasesKeys,
@@ -26,11 +27,17 @@ import {
   migrationsLabel,
   riskLabel,
 } from '../data/format'
+import {
+  ReleaseDeleteDialog,
+  type ReleaseDeleteTarget,
+} from './release-delete-dialog'
 import { ReleaseStatusBadge } from './release-status-badge'
 
 type Props = {
   releaseId: string
   onClose: () => void
+  /** The release was deleted (or already gone); the sheet should close. */
+  onDeleted?: (id: string) => void
   onCloseAutoFocus?: (e: Event) => void
   /** Injected client (tests only). */
   api?: ApiClient
@@ -39,9 +46,13 @@ type Props = {
 export function ReleaseDetailSheet({
   releaseId,
   onClose,
+  onDeleted,
   onCloseAutoFocus,
   api = getApi(),
 }: Props) {
+  // Snapshot taken when the Delete button is clicked (not live data).
+  const [confirm, setConfirm] = useState<ReleaseDeleteTarget | null>(null)
+  const deleteButton = useRef<HTMLButtonElement>(null)
   const queryClient = useQueryClient()
   const q = useQuery(releaseQueryOptions(releaseId, api))
   const view = queryView(q)
@@ -96,13 +107,41 @@ export function ReleaseDetailSheet({
               </Button>
             </div>
           ) : release ? (
-            <DetailBody release={release} />
+            <DetailBody
+              release={release}
+              deleteButton={deleteButton}
+              onDelete={() =>
+                setConfirm({
+                  id: release.id,
+                  app_key: release.app_key,
+                  environment: release.environment,
+                  version: release.version,
+                })
+              }
+            />
           ) : (
             <p role='status' aria-busy='true'>
               Loading release…
             </p>
           )}
         </div>
+        {confirm && (
+          <ReleaseDeleteDialog
+            target={confirm}
+            open
+            api={api}
+            onOpenChange={(open) => {
+              if (open) return
+              setConfirm(null)
+              // Cancel: the dialog is gone, so focus goes back to its opener.
+              setTimeout(() => deleteButton.current?.focus(), 0)
+            }}
+            onDeleted={() => {
+              setConfirm(null)
+              onDeleted?.(confirm.id)
+            }}
+          />
+        )}
       </SheetContent>
     </Sheet>
   )
@@ -189,7 +228,15 @@ function BugReportCounts({ release }: { release: StaffReleaseDetail }) {
   )
 }
 
-function DetailBody({ release }: { release: StaffReleaseDetail }) {
+function DetailBody({
+  release,
+  onDelete,
+  deleteButton,
+}: {
+  release: StaffReleaseDetail
+  deleteButton: React.Ref<HTMLButtonElement>
+  onDelete: () => void
+}) {
   return (
     <div className='flex flex-col gap-6'>
       <dl>
@@ -294,6 +341,19 @@ function DetailBody({ release }: { release: StaffReleaseDetail }) {
           </ol>
         )}
       </section>
+
+      <Can action='releases.delete'>
+        <div>
+          <Button
+            ref={deleteButton}
+            variant='outline'
+            className='text-destructive'
+            onClick={onDelete}
+          >
+            Delete release
+          </Button>
+        </div>
+      </Can>
     </div>
   )
 }
