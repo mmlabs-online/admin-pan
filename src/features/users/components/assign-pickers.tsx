@@ -341,7 +341,6 @@ export function OrgPicker({
   const triggerId = useId()
   const labelId = useId()
   const valueId = useId()
-  const listId = useId()
   const noteId = useId()
   const errorId = useId()
   const reasonId = useId()
@@ -362,11 +361,29 @@ export function OrgPicker({
   })
   const searching = toSearchTerm(text) !== term
 
-  const announcement = selected
-    ? selectedIsDefault
-      ? `${toPlainLabel(selected.name)} (${toPlainLabel(selected.slug)}) selected by default. Check it before granting.`
-      : `Selected ${toPlainLabel(selected.name)} (${toPlainLabel(selected.slug)})`
-    : ''
+  const stateMessage =
+    !open || unavailable
+      ? view.status === 'pending' && !selected && !unavailable
+        ? 'Loading organizations'
+        : ''
+      : view.status === 'pending'
+        ? searching
+          ? 'Searching organizations'
+          : 'Loading organizations'
+        : view.status !== 'success'
+          ? ''
+          : searching
+            ? 'Searching organizations'
+            : view.data.items.length === 0
+              ? 'No organizations match'
+              : `${view.data.items.length} organizations. Use arrow keys.`
+  const announcement =
+    stateMessage ||
+    (selected
+      ? selectedIsDefault
+        ? `${toPlainLabel(selected.name)} (${toPlainLabel(selected.slug)}) selected by default. Check it before granting.`
+        : `Selected ${toPlainLabel(selected.name)} (${toPlainLabel(selected.slug)})`
+      : '')
 
   const data = term === undefined ? query.data : undefined
   useEffect(() => {
@@ -424,7 +441,6 @@ export function OrgPicker({
             role='combobox'
             aria-expanded={open}
             aria-haspopup='listbox'
-            aria-controls={listId}
             aria-labelledby={`${labelId} ${valueId}`}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
@@ -448,34 +464,32 @@ export function OrgPicker({
           align='start'
           className='w-(--radix-popover-trigger-width) min-w-72 p-0'
         >
-          <Command shouldFilter={false}>
+          <Command shouldFilter={false} label='Search organizations'>
             <CommandInput
               aria-label='Search organizations'
               value={text}
               onValueChange={setText}
               maxLength={SEARCH_MAX}
             />
-            <CommandList id={listId} className='max-h-64'>
-              {view.status === 'forbidden' ? (
-                <div className='p-3'>
-                  <ForbiddenPanel variant='inline' copy={view.copy} />
-                </div>
-              ) : view.status === 'error' ? (
-                retry
-              ) : view.status === 'pending' ? (
-                <p role='status' className='p-3 text-sm text-muted-foreground'>
-                  {searching ? 'Searching…' : 'Loading organizations…'}
-                </p>
-              ) : searching ? (
-                <p role='status' className='p-3 text-sm text-muted-foreground'>
-                  Searching…
-                </p>
-              ) : view.data.items.length === 0 ? (
-                <p role='status' className='p-3 text-sm text-muted-foreground'>
-                  No organizations match.
-                </p>
-              ) : (
-                <>
+            {view.status === 'forbidden' ? (
+              <div className='p-3'>
+                <ForbiddenPanel variant='inline' copy={view.copy} />
+              </div>
+            ) : view.status === 'error' ? (
+              retry
+            ) : view.status === 'pending' ? (
+              <p className='p-3 text-sm text-muted-foreground'>
+                {searching ? 'Searching…' : 'Loading organizations…'}
+              </p>
+            ) : searching ? (
+              <p className='p-3 text-sm text-muted-foreground'>Searching…</p>
+            ) : view.data.items.length === 0 ? (
+              <p className='p-3 text-sm text-muted-foreground'>
+                No organizations match.
+              </p>
+            ) : (
+              <>
+                <CommandList label='Organizations' className='max-h-64'>
                   {view.data.items.map((org) => (
                     <CommandItem
                       key={org.id}
@@ -496,19 +510,22 @@ export function OrgPicker({
                         )}
                       </span>
                       {selected?.id === org.id && (
-                        <Check aria-hidden='true' className='size-4' />
+                        <>
+                          <Check aria-hidden='true' className='size-4' />
+                          <span className='sr-only'>, selected</span>
+                        </>
                       )}
                     </CommandItem>
                   ))}
-                  {view.data.total > view.data.items.length && (
-                    <p className='p-3 text-sm text-muted-foreground'>
-                      More than {view.data.items.length} organizations match.
-                      Keep typing to narrow.
-                    </p>
-                  )}
-                </>
-              )}
-            </CommandList>
+                </CommandList>
+                {view.data.total > view.data.items.length && (
+                  <p className='p-3 text-sm text-muted-foreground'>
+                    More than {view.data.items.length} organizations match. Keep
+                    typing to narrow.
+                  </p>
+                )}
+              </>
+            )}
           </Command>
         </PopoverContent>
       </Popover>

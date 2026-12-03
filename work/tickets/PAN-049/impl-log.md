@@ -35,3 +35,24 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No; the combobox and its tests are the ticket.
 - Diff size: see `git diff --stat`.
+
+## Attempt 2 (REWORK) — 2026-12-03
+
+### Files touched
+| File | Required because |
+|---|---|
+| src/features/users/components/assign-pickers.tsx | a11y 🟡: `label` on `<Command>`/`<CommandList>`; state nodes and Retry moved out of the listbox (CommandList renders only with items); chosen option has sr-only ", selected"; result count / loading / searching / empty announced in the always-mounted status region; `aria-controls` and `listId` removed; in-list `role=status` dropped |
+| src/features/users/components/role-assign-dialog.test.tsx | Issue 1: new test "privileged role + One organization: confirm step names the org with its slug" (no POST before confirm, one POST with org_id ACME.id); loading test now asserts the visible text and the announced status |
+
+### Checks
+- typecheck, lint, format:check, build: exit 0
+- `pnpm test` (full): 148 files passed, 1420 tests passed
+
+### Out-of-plan files
+None.
+
+### Follow-ups
+- Not done: optional `aria-busy` on trigger; optional initial cmdk highlight on the selected org; invalidating the org picker cache on unknown_org (review nit).
+
+### Scope self-check
+Only planned files; no product change for Issue 1.

@@ -467,7 +467,7 @@ describe('RoleAssignDialog, user fixed', () => {
     await expect.element(screen.getByText('Searching…')).not.toBeInTheDocument()
   })
 
-  it('loading on open shows "Loading organizations…" (status)', async () => {
+  it('loading on open shows "Loading organizations…" (announced)', async () => {
     let release: (r: Response) => void = () => {}
     const held = new Promise<Response>((res) => (release = res))
     const { client } = fakeApi(
@@ -479,8 +479,11 @@ describe('RoleAssignDialog, user fixed', () => {
     const { screen } = await openOrgScope(client)
     await userEvent.click(orgTrigger(screen))
     await expect
-      .element(screen.getByRole('status').getByText('Loading organizations…'))
+      .element(screen.getByText('Loading organizations…'))
       .toBeVisible()
+    await expect
+      .element(screen.getByRole('status').getByText('Loading organizations'))
+      .toBeInTheDocument()
     release(json(pageOf([ACME], 50, 0)))
     await expect
       .element(screen.getByRole('option', { name: /Acme Corp/ }))
@@ -650,6 +653,44 @@ describe('RoleAssignDialog, user fixed', () => {
     await userEvent.dblClick(dialog.getByRole('button', { name: 'Grant role' }))
     await expect.poll(() => posts(seen)).toHaveLength(1)
     expect(await bodyOf(posts(seen)[0])).toEqual({ role_id: OPERATOR_ID })
+  })
+
+  it('privileged role + One organization: the confirm step names the org with its slug; Back sends nothing; Confirm sends one POST with that org_id', async () => {
+    const OP_ID = '00000000-0000-4000-8000-0000000000aa'
+    const { client, seen } = fakeApi(
+      assignmentsServer({
+        orgs: [ACME, GLOBEX],
+        over: (req) =>
+          path(req) === '/api/v1/apps/calechip/role-definitions'
+            ? json(
+                pageOf(
+                  [role('calechip', OP_ID, 'operator', { privileged: true })],
+                  Number(searchOf(req).get('limit')),
+                  Number(searchOf(req).get('offset'))
+                )
+              )
+            : undefined,
+      })
+    )
+    const { screen } = await renderDialog(client, userTarget())
+    await choose(screen, 'App', /Calechip/)
+    await choose(screen, 'Role', /Operator/)
+    await userEvent.click(
+      screen.getByRole('radio', { name: 'One organization' })
+    )
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+    await userEvent.click(submit(screen, 'Review grant'))
+    const dialog = screen.getByRole('dialog')
+    await expect
+      .element(dialog.getByText(/Acme Corp \(acme\)/).first())
+      .toBeVisible()
+    expect(posts(seen)).toHaveLength(0)
+    await userEvent.click(dialog.getByRole('button', { name: 'Grant role' }))
+    await expect.poll(() => posts(seen)).toHaveLength(1)
+    expect(await bodyOf(posts(seen)[0])).toEqual({
+      role_id: OP_ID,
+      org_id: ACME.id,
+    })
   })
 
   it('admin app and the signed-in user as target: Submit is aria-disabled with the reason; stoktok is allowed', async () => {
