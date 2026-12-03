@@ -7,9 +7,9 @@
 | Areas | api, ui, security, a11y |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/50 |
 | Gate | none |
-| Claimed by | claude@2026-12-03T04:48Z |
+| Claimed by | |
 
 ## Goal
 Slice 2 of PAN-048 (split by the planner, 2026-12-02, for PR size): let super admins delete a wrong release record from the release detail sheet.
@@ -34,3 +34,9 @@ Carried forward from the "Split proposal" section of `work/tickets/PAN-048/plan.
 - Split from PAN-048 on 2026-12-02 by the planner; Ming may merge the two back if preferred.
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 6, ~337k subagent tokens (frontend-developer×1 53k, security-architect×1 45k, planner×1 76k, implementer×1 77k, reviewer×1 56k, accessibility-auditor×1 30k; all on agent default models).
+- Done: consult → plan (READY, no gate) → implement attempt 1 (d6b4292) → review PASS + a11y PASS (no blockers) → PR https://github.com/mmlabs-online/admin-pan/pull/50.
+- In progress / next: Ming reviews and merges PR #50.
+- Gotchas: Radix did not restore focus after Cancel inside the nested sheet (setTimeout workaround; a11y should-fix). Board updated on the session branch (cloud session can push only there).
