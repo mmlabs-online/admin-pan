@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
+import { SEARCH_DEBOUNCE_MS } from '@/lib/list-search'
 import { ADMIN_PERMISSIONS } from '@/lib/permissions/registry'
 import {
   APPS,
@@ -18,12 +19,14 @@ import {
 import { assignmentEffect } from '../data/assignments'
 import { type User } from '../data/schema'
 import {
+  AARDVARK,
   ACME,
   ADA,
   ANN,
   ANNA,
   assignmentsServer,
   bodyOf,
+  GLOBEX,
   writes,
 } from './assignment-test-data'
 import { RoleAssignDialog, type AssignTarget } from './role-assign-dialog'
@@ -83,6 +86,22 @@ async function searchFor(
   await userEvent.fill(input, text)
   await userEvent.keyboard('{Enter}')
 }
+const orgTrigger = (screen: Screen) =>
+  screen.getByRole('combobox', { name: /^Organization/ })
+const orgRequests = (seen: Request[]) =>
+  seen.filter((r) => path(r) === '/api/v1/organizations')
+async function openOrgScope(
+  client: ApiClient,
+  granted?: Parameters<typeof renderDialog>[2]
+) {
+  const r = await renderDialog(client, userTarget(), granted)
+  await choose(r.screen, 'App', /Calechip/)
+  await choose(r.screen, 'Role', /Member/)
+  await userEvent.click(
+    r.screen.getByRole('radio', { name: 'One organization' })
+  )
+  return r
+}
 // A real click on an aria-disabled button must do nothing (Playwright would wait for it to be enabled).
 const domClick = (button: { element: () => Element }) =>
   (button.element() as HTMLElement).click()
@@ -132,6 +151,16 @@ describe('RoleAssignDialog, user fixed', () => {
     await expect
       .element(screen.getByRole('radio', { name: 'One organization' }))
       .not.toBeInTheDocument()
+    await choose(screen, 'App', /Calechip/)
+    await choose(screen, 'Role', /Member/)
+    await expect
+      .element(screen.getByRole('radio', { name: 'App-wide' }))
+      .toBeChecked()
+    await userEvent.click(
+      screen.getByRole('radio', { name: 'One organization' })
+    )
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+    await expect.element(screen.getByText(/Selected by default/)).toBeVisible()
   })
 
   it('roles load from every role-definitions page (130 roles, 2 requests); labelled "name (key)"; privileged ones say "needs admin:*"', async () => {
@@ -225,7 +254,7 @@ describe('RoleAssignDialog, user fixed', () => {
     )
   })
 
-  it('org_mode required: App-wide by default; a searched org is chosen explicitly; "App-wide" clears it', async () => {
+  it('org_mode required: App-wide by default; One organization pre-selects a default; "App-wide" clears it', async () => {
     const { client, seen } = fakeApi(assignmentsServer())
     const { screen } = await renderDialog(client, userTarget())
     await choose(screen, 'App', /Calechip/)
@@ -233,33 +262,13 @@ describe('RoleAssignDialog, user fixed', () => {
     await expect
       .element(screen.getByRole('radio', { name: 'App-wide' }))
       .toBeChecked()
+    expect(orgRequests(seen)).toHaveLength(0)
     await userEvent.click(
       screen.getByRole('radio', { name: 'One organization' })
     )
-    await userEvent.fill(screen.getByLabelText('Find an organization'), 'ac')
-    await userEvent.click(screen.getByRole('button', { name: 'Search' }))
-    await expect.element(screen.getByText('Acme Corp')).toBeVisible()
-    expect(
-      seen.find(
-        (r) =>
-          path(r) === '/api/v1/organizations' && searchOf(r).get('q') === 'ac'
-      )
-    ).toBeDefined()
-    // One result is shown but nothing is picked: Submit stays disabled.
-    await expect
-      .element(submit(screen))
-      .toHaveAttribute('aria-disabled', 'true')
-    domClick(submit(screen))
-    expect(posts(seen)).toHaveLength(0)
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Choose Acme Corp' })
-    )
-    await expect.element(screen.getByText(/Selected:/)).toBeVisible()
-    await expect
-      .element(submit(screen))
-      .not.toHaveAttribute('aria-disabled', 'true')
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
     await userEvent.click(screen.getByRole('radio', { name: 'App-wide' }))
-    await expect.element(screen.getByText(/Selected:/)).not.toBeInTheDocument()
+    await expect.element(orgTrigger(screen)).not.toBeInTheDocument()
     await userEvent.click(submit(screen))
     await expect.poll(() => posts(seen)).toHaveLength(1)
     expect(await bodyOf(posts(seen)[0])).toEqual({
@@ -267,18 +276,59 @@ describe('RoleAssignDialog, user fixed', () => {
     })
   })
 
-  it('an organization is sent as org_id when chosen', async () => {
+  it('org combobox: One organization shows a combobox labelled "Organization"; the first request has no q, sort=name, limit=50; no Search button', async () => {
     const { client, seen } = fakeApi(assignmentsServer())
-    const { screen } = await renderDialog(client, userTarget())
-    await choose(screen, 'App', /Calechip/)
-    await choose(screen, 'Role', /Member/)
-    await userEvent.click(
-      screen.getByRole('radio', { name: 'One organization' })
+    const { screen } = await openOrgScope(client)
+    await expect.element(orgTrigger(screen)).toBeVisible()
+    await expect.poll(() => orgRequests(seen)).toHaveLength(1)
+    const params = searchOf(orgRequests(seen)[0])
+    expect(params.has('q')).toBe(false)
+    expect(params.get('sort')).toBe('name')
+    expect(params.get('limit')).toBe('50')
+    await expect
+      .element(screen.getByRole('button', { name: 'Search' }))
+      .not.toBeInTheDocument()
+    await userEvent.click(orgTrigger(screen))
+    await expect
+      .element(screen.getByRole('option', { name: /Acme Corp/ }))
+      .toBeVisible()
+    expect(orgRequests(seen)).toHaveLength(1)
+  })
+
+  it('default: first active organization by name is pre-selected; trigger and summary show name and slug; "Selected by default" note linked to the trigger; Grant enabled without opening', async () => {
+    const { client } = fakeApi(assignmentsServer())
+    const { screen } = await openOrgScope(client)
+    const trigger = orgTrigger(screen)
+    await expect.element(trigger).toHaveTextContent('Acme Corp')
+    await expect.element(trigger).toHaveTextContent('acme')
+    await expect.element(screen.getByText(/Selected by default/)).toBeVisible()
+    await expect
+      .element(trigger)
+      .toHaveAccessibleDescription(/Selected by default/)
+    await expect
+      .element(screen.getByText(/Grant Member \(calechip:member\)/))
+      .toHaveTextContent(/Acme Corp \(acme\)/)
+    await expect
+      .element(submit(screen))
+      .not.toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('default skips suspended organizations; suspended rows are listed with "Suspended"', async () => {
+    const { client } = fakeApi(
+      assignmentsServer({ orgs: [AARDVARK, ACME, GLOBEX] })
     )
-    await searchFor(screen.getByLabelText('Find an organization'), 'acme')
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Choose Acme Corp' })
-    )
+    const { screen } = await openOrgScope(client)
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+    await userEvent.click(orgTrigger(screen))
+    await expect
+      .element(screen.getByRole('option', { name: /Aardvark Ltd.*Suspended/ }))
+      .toBeVisible()
+  })
+
+  it('POST body carries the default org_id', async () => {
+    const { client, seen } = fakeApi(assignmentsServer())
+    const { screen } = await openOrgScope(client)
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
     await userEvent.click(submit(screen))
     await expect.poll(() => posts(seen)).toHaveLength(1)
     expect(await bodyOf(posts(seen)[0])).toEqual({
@@ -287,7 +337,183 @@ describe('RoleAssignDialog, user fixed', () => {
     })
   })
 
-  it('org search 403 shows an inline panel and App-wide still works', async () => {
+  it('choosing another org (open, click option) sends its org_id; default note disappears; summary names the new org', async () => {
+    const { client, seen } = fakeApi(
+      assignmentsServer({ orgs: [ACME, GLOBEX] })
+    )
+    const { screen } = await openOrgScope(client)
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+    await userEvent.click(orgTrigger(screen))
+    await userEvent.click(screen.getByRole('option', { name: /Globex Inc/ }))
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Globex Inc')
+    await expect
+      .element(screen.getByText(/Selected by default/))
+      .not.toBeInTheDocument()
+    await expect
+      .element(screen.getByText(/Grant Member/))
+      .toHaveTextContent(/Globex Inc \(globex\)/)
+    await userEvent.click(submit(screen))
+    await expect.poll(() => posts(seen)).toHaveLength(1)
+    expect(await bodyOf(posts(seen)[0])).toEqual({
+      role_id: ROLES.calechip[0].id,
+      org_id: GLOBEX.id,
+    })
+  })
+
+  it('typing sends one request with q after the debounce (several keystrokes, one request); results replace the list', async () => {
+    const { client, seen } = fakeApi(
+      assignmentsServer({ orgs: [ACME, GLOBEX] })
+    )
+    const { screen } = await openOrgScope(client)
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+    await userEvent.click(orgTrigger(screen))
+    await userEvent.type(
+      screen.getByRole('combobox', { name: 'Search organizations' }),
+      '  glo'
+    )
+    await expect
+      .element(screen.getByRole('option', { name: /Globex Inc/ }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('option', { name: /Acme Corp/ }))
+      .not.toBeInTheDocument()
+    const withQ = orgRequests(seen).filter((r) => searchOf(r).has('q'))
+    expect(withQ).toHaveLength(1)
+    expect(searchOf(withQ[0]).get('q')).toBe('glo')
+    expect(SEARCH_DEBOUNCE_MS).toBeGreaterThan(0)
+  })
+
+  it('typing a search and closing (Escape) without choosing keeps the selected org; search text is cleared on reopen', async () => {
+    const { client } = fakeApi(assignmentsServer({ orgs: [ACME, GLOBEX] }))
+    const { screen } = await openOrgScope(client)
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+    await userEvent.click(orgTrigger(screen))
+    const input = screen.getByRole('combobox', { name: 'Search organizations' })
+    await userEvent.type(input, 'glo')
+    await expect
+      .element(screen.getByRole('option', { name: /Globex Inc/ }))
+      .toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(input).not.toBeInTheDocument()
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+    await userEvent.click(orgTrigger(screen))
+    await expect
+      .element(screen.getByRole('combobox', { name: 'Search organizations' }))
+      .toHaveValue('')
+  })
+
+  it('a late response for an old term never shows in the list or changes the selection', async () => {
+    let release: (r: Response) => void = () => {}
+    const late = new Promise<Response>((res) => (release = res))
+    const { client, seen } = fakeApi(
+      assignmentsServer({
+        orgs: [ACME, GLOBEX],
+        over: (req) =>
+          path(req) === '/api/v1/organizations' &&
+          searchOf(req).get('q') === 'a'
+            ? late
+            : undefined,
+      })
+    )
+    const { screen } = await openOrgScope(client)
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+    await userEvent.click(orgTrigger(screen))
+    const input = screen.getByRole('combobox', { name: 'Search organizations' })
+    await userEvent.fill(input, 'a')
+    await expect
+      .poll(() => orgRequests(seen).some((r) => searchOf(r).get('q') === 'a'))
+      .toBe(true)
+    await userEvent.fill(input, 'glo')
+    await expect
+      .element(screen.getByRole('option', { name: /Globex Inc/ }))
+      .toBeVisible()
+    release(json(pageOf([ACME], 50, 0)))
+    await new Promise((r) => setTimeout(r, 50))
+    await expect
+      .element(screen.getByRole('option', { name: /Acme Corp/ }))
+      .not.toBeInTheDocument()
+    await expect
+      .element(screen.getByRole('option', { name: /Globex Inc/ }))
+      .toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+  })
+
+  it('while typing, the list shows "Searching…" until the debounced request answers', async () => {
+    let release: (r: Response) => void = () => {}
+    const held = new Promise<Response>((res) => (release = res))
+    const { client } = fakeApi(
+      assignmentsServer({
+        orgs: [ACME, GLOBEX],
+        over: (req) =>
+          path(req) === '/api/v1/organizations' &&
+          searchOf(req).get('q') === 'glo'
+            ? held
+            : undefined,
+      })
+    )
+    const { screen } = await openOrgScope(client)
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+    await userEvent.click(orgTrigger(screen))
+    await userEvent.fill(
+      screen.getByRole('combobox', { name: 'Search organizations' }),
+      'glo'
+    )
+    await expect.element(screen.getByText('Searching…')).toBeVisible()
+    release(json(pageOf([GLOBEX], 50, 0)))
+    await expect
+      .element(screen.getByRole('option', { name: /Globex Inc/ }))
+      .toBeVisible()
+    await expect.element(screen.getByText('Searching…')).not.toBeInTheDocument()
+  })
+
+  it('loading on open shows "Loading organizations…" (status)', async () => {
+    let release: (r: Response) => void = () => {}
+    const held = new Promise<Response>((res) => (release = res))
+    const { client } = fakeApi(
+      assignmentsServer({
+        over: (req) =>
+          path(req) === '/api/v1/organizations' ? held : undefined,
+      })
+    )
+    const { screen } = await openOrgScope(client)
+    await userEvent.click(orgTrigger(screen))
+    await expect
+      .element(screen.getByRole('status').getByText('Loading organizations…'))
+      .toBeVisible()
+    release(json(pageOf([ACME], 50, 0)))
+    await expect
+      .element(screen.getByRole('option', { name: /Acme Corp/ }))
+      .toBeVisible()
+  })
+
+  it('error: "Couldn\'t load organizations." with Retry; Retry refetches; no default while the load failed', async () => {
+    let fail = true
+    const { client, seen } = fakeApi(
+      assignmentsServer({
+        over: (req) =>
+          path(req) === '/api/v1/organizations' && fail
+            ? apiError(500, 'internal_error')
+            : undefined,
+      })
+    )
+    const { screen } = await openOrgScope(client)
+    await expect
+      .element(screen.getByText("Couldn't load organizations."))
+      .toBeVisible()
+    await expect
+      .element(orgTrigger(screen))
+      .toHaveTextContent('Choose an organization')
+    const before = orgRequests(seen).length
+    fail = false
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await expect.poll(() => orgRequests(seen).length).toBeGreaterThan(before)
+    await expect
+      .element(screen.getByText("Couldn't load organizations."))
+      .not.toBeInTheDocument()
+  })
+
+  it('403 on the org list: inline forbidden panel, no default, App-wide still grants', async () => {
     const { client, seen } = fakeApi(
       assignmentsServer({
         over: (req) =>
@@ -296,16 +522,30 @@ describe('RoleAssignDialog, user fixed', () => {
             : undefined,
       })
     )
-    const { screen } = await renderDialog(client, userTarget())
-    await choose(screen, 'App', /Calechip/)
-    await choose(screen, 'Role', /Member/)
-    await userEvent.click(
-      screen.getByRole('radio', { name: 'One organization' })
-    )
-    await searchFor(screen.getByLabelText('Find an organization'), 'ac')
+    const { screen } = await openOrgScope(client)
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent("You don't have permission to do this")
+    await expect
+      .element(orgTrigger(screen))
+      .toHaveTextContent('Choose an organization')
+    await userEvent.click(screen.getByRole('radio', { name: 'App-wide' }))
+    await userEvent.click(submit(screen))
+    await expect.poll(() => posts(seen)).toHaveLength(1)
+  })
+
+  it('organizations.view denied: trigger disabled with the reason; App-wide works', async () => {
+    const { client, seen } = fakeApi(assignmentsServer())
+    const { screen } = await openOrgScope(client, {
+      granted: ADMIN_PERMISSIONS.filter(
+        (p) => p !== 'admin:organizations:read'
+      ),
+    })
+    await expect.element(orgTrigger(screen)).toBeDisabled()
+    await expect
+      .element(screen.getByText(/needs admin:organizations:read/))
+      .toBeVisible()
+    expect(orgRequests(seen)).toHaveLength(0)
     await userEvent.click(screen.getByRole('radio', { name: 'App-wide' }))
     await userEvent.click(submit(screen))
     await expect.poll(() => posts(seen)).toHaveLength(1)
@@ -515,19 +755,30 @@ describe('RoleAssignDialog, errors', () => {
       .toHaveFocus()
   })
 
-  it('422 unknown_org is an error on the organization field', async () => {
-    const { screen } = await grantWith(
-      () =>
-        apiError(422, 'unprocessable', [
-          { field: 'org_id', reason: 'unknown_org' },
-        ]),
-      /Calechip/,
-      /Member/
+  it('422 unknown_org is an error on the organization field; the selection is cleared and not re-defaulted', async () => {
+    const { client, seen } = fakeApi(
+      assignmentsServer({
+        over: (req) =>
+          req.method === 'POST'
+            ? apiError(422, 'unprocessable', [
+                { field: 'org_id', reason: 'unknown_org' },
+              ])
+            : undefined,
+      })
     )
+    const { screen } = await openOrgScope(client)
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
     await userEvent.click(submit(screen))
     await expect
       .element(screen.getByText('This organization no longer exists.'))
       .toBeVisible()
+    await expect
+      .element(orgTrigger(screen))
+      .toHaveTextContent('Choose an organization')
+    await expect
+      .element(screen.getByText(/Selected by default/))
+      .not.toBeInTheDocument()
+    expect(posts(seen)).toHaveLength(1)
   })
 
   it('422 unknown_role is an error on the role field and the role list is refetched', async () => {
@@ -741,24 +992,21 @@ describe('RoleAssignDialog, role fixed', () => {
       .toHaveTextContent("You don't have permission to do this")
   })
 
-  it('org picker: more than 10 matches shows "More than 10 organizations match. Refine the search."', async () => {
-    const many = Array.from({ length: 12 }, (_, i) => ({
+  it('more than 50 matches shows "More than 50 organizations match. Keep typing to narrow."', async () => {
+    const many = Array.from({ length: 52 }, (_, i) => ({
       ...ACME,
       id: `c0000001-0000-4000-8000-${String(i).padStart(12, '0')}`,
-      name: `Acme ${i}`,
+      name: `Acme ${String(i).padStart(2, '0')}`,
       slug: `acme-${i}`,
     }))
     const { client } = fakeApi(assignmentsServer({ orgs: many }))
-    const { screen } = await renderDialog(client, userTarget())
-    await choose(screen, 'App', /Calechip/)
-    await choose(screen, 'Role', /Member/)
-    await userEvent.click(
-      screen.getByRole('radio', { name: 'One organization' })
-    )
-    await searchFor(screen.getByLabelText('Find an organization'), 'acme')
+    const { screen } = await openOrgScope(client)
+    await userEvent.click(orgTrigger(screen))
     await expect
       .element(
-        screen.getByText(/More than 10 organizations match. Refine the search./)
+        screen.getByText(
+          /More than 50 organizations match. Keep typing to narrow./
+        )
       )
       .toBeVisible()
   })
@@ -906,61 +1154,78 @@ describe('RoleAssignDialog, keyboard and missing input', () => {
     expect(posts(seen)).toHaveLength(0)
   })
 
-  it('Grant with "One organization" and none chosen shows "Choose an organization." and focuses the org search', async () => {
-    const { client, seen } = fakeApi(assignmentsServer())
-    const { screen } = await renderDialog(client, userTarget())
-    await choose(screen, 'App', /Calechip/)
-    await choose(screen, 'Role', /Member/)
-    await userEvent.click(
-      screen.getByRole('radio', { name: 'One organization' })
-    )
+  it('no default when the list is empty: "No organizations match." in the list, Grant shows "Choose an organization." linked to the trigger and focuses it; nothing sent', async () => {
+    const { client, seen } = fakeApi(assignmentsServer({ orgs: [] }))
+    const { screen } = await openOrgScope(client)
+    const trigger = orgTrigger(screen)
+    await expect.element(trigger).toHaveTextContent('Choose an organization')
     domClick(submit(screen))
-    const input = screen.getByLabelText('Find an organization')
     await expect
       .element(screen.getByText('Choose an organization.'))
       .toBeVisible()
-    await expect.element(input).toHaveFocus()
+    await expect.element(trigger).toHaveFocus()
+    await expect.element(trigger).toHaveAttribute('aria-invalid', 'true')
     await expect
-      .element(input)
+      .element(trigger)
       .toHaveAccessibleDescription('Choose an organization.')
     expect(posts(seen)).toHaveLength(0)
+    await userEvent.click(trigger)
+    await expect
+      .element(screen.getByText('No organizations match.'))
+      .toBeVisible()
   })
 
-  it('Choose button name has no bidi controls and is never empty', async () => {
+  it('keyboard: Enter opens with focus in the search input, ArrowDown + Enter selects, popover closes, focus back on the trigger, status says "Selected Globex Inc (globex)"', async () => {
+    const { client } = fakeApi(assignmentsServer({ orgs: [ACME, GLOBEX] }))
+    const { screen } = await openOrgScope(client)
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+    ;(orgTrigger(screen).element() as HTMLElement).focus()
+    await userEvent.keyboard('{Enter}')
+    const input = screen.getByRole('combobox', { name: 'Search organizations' })
+    await expect.element(input).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}{Enter}')
+    await expect.element(input).not.toBeInTheDocument()
+    await expect.element(orgTrigger(screen)).toHaveFocus()
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Globex Inc')
+    await expect
+      .element(screen.getByText('Selected Globex Inc (globex)'))
+      .toBeInTheDocument()
+  })
+
+  it('Escape inside the popover closes only the popover; the dialog stays open and onDone is not called', async () => {
+    const { client } = fakeApi(assignmentsServer())
+    const { screen, onDone } = await openOrgScope(client)
+    await expect.element(orgTrigger(screen)).toHaveTextContent('Acme Corp')
+    await userEvent.click(orgTrigger(screen))
+    await expect
+      .element(screen.getByRole('combobox', { name: 'Search organizations' }))
+      .toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect
+      .element(screen.getByRole('combobox', { name: 'Search organizations' }))
+      .not.toBeInTheDocument()
+    await expect.element(screen.getByRole('dialog')).toBeVisible()
+    await expect.element(orgTrigger(screen)).toHaveFocus()
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('option and trigger names have no bidi controls and render markup as text', async () => {
     const { client } = fakeApi(
       assignmentsServer({
-        orgs: [
-          { ...ACME, name: 'Acme\u202Eevil' },
-          {
-            ...ACME,
-            id: 'c0000002-0000-4000-8000-000000000002',
-            name: '\u202E\u2066',
-          },
-        ],
+        orgs: [{ ...ACME, name: 'Acme\u202Eevil <b>x</b>' }],
       })
     )
-    const { screen } = await renderDialog(client, userTarget())
-    await choose(screen, 'App', /Calechip/)
-    await choose(screen, 'Role', /Member/)
-    await userEvent.click(
-      screen.getByRole('radio', { name: 'One organization' })
-    )
-    await userEvent.fill(screen.getByLabelText('Find an organization'), 'ac')
-    await userEvent.click(screen.getByRole('button', { name: 'Search' }))
-    const first = screen.getByRole('button', { name: 'Choose Acmeevil' })
-    await expect.element(first).toBeVisible()
-    const labels = screen
-      .getByRole('list', { name: 'Matching organizations' })
-      .getByRole('button')
-      .elements()
-      .map((b) => b.getAttribute('aria-label') ?? '')
-    expect(labels).toHaveLength(2)
-    for (const label of labels) {
-      expect(label).not.toMatch(
-        /[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/
-      )
-      expect(label.replace('Choose', '').trim()).not.toBe('')
-    }
+    const { screen } = await openOrgScope(client)
+    const trigger = orgTrigger(screen)
+    await expect.element(trigger).toHaveTextContent('<b>x</b>')
+    expect(trigger.element().querySelector('b')).toBeNull()
+    expect(
+      screen.getByText(/Selected by default/).element().textContent
+    ).not.toMatch(/[\u202A-\u202E]/)
+    await expect.element(screen.getByText('Acme Corp')).not.toBeInTheDocument()
+    await expect
+      .poll(() => document.querySelector('[role=status].sr-only')?.textContent)
+      .toMatch(/^Acmeevil <b>x<\/b> \(acme\) selected by default/)
   })
 
   it('no org error when the org field is hidden', async () => {

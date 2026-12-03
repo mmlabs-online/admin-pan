@@ -98,10 +98,12 @@ export function RoleAssignDialog({ api, target, onDone }: Props) {
   const [pickedUser, setPickedUser] = useState<User | null>(null)
   const [orgScope, setOrgScope] = useState<'app' | 'org'>('app')
   const [pickedOrg, setPickedOrg] = useState<Organization | null>(null)
+  const [orgIsDefault, setOrgIsDefault] = useState(false)
+  const [orgDefaultAllowed, setOrgDefaultAllowed] = useState(false)
   const [orgError, setOrgError] = useState<string | null>(null)
   const [userError, setUserError] = useState<string | null>(null)
   const userInputRef = useRef<HTMLInputElement>(null)
-  const orgInputRef = useRef<HTMLInputElement>(null)
+  const orgInputRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLDivElement>(null)
   const submitRef = useRef<HTMLButtonElement>(null)
   const focusExpiry = useRef(false)
@@ -178,13 +180,19 @@ export function RoleAssignDialog({ api, target, onDone }: Props) {
   }, [phase, form])
 
   const scope =
-    showOrg && orgScope === 'org' && pickedOrg ? pickedOrg.name : 'app-wide'
+    showOrg && orgScope === 'org' && pickedOrg ? pickedOrg : 'app-wide'
   const summary =
     user && role && app ? (
       <>
         Grant {roleLabel(role)} in {app.key} to <bdi>{userLabel(user)}</bdi> (
         <bdi>{user.email}</bdi>),{' '}
-        {scope === 'app-wide' ? scope : <bdi>{scope}</bdi>}
+        {scope === 'app-wide' ? (
+          scope
+        ) : (
+          <>
+            <bdi>{scope.name}</bdi> (<bdi>{scope.slug}</bdi>)
+          </>
+        )}
         {expiry.ok && expiry.value
           ? `, until ${formatDateTimeZone(expiry.value)}`
           : ''}
@@ -217,7 +225,12 @@ export function RoleAssignDialog({ api, target, onDone }: Props) {
           let next = mapped.alert
           const field = (name: keyof FormValues, text: string, focus = false) =>
             form.setError(name, { message: text }, { shouldFocus: focus })
-          if (mapped.fields.org) setOrgError(mapped.fields.org)
+          if (mapped.fields.org) {
+            setOrgError(mapped.fields.org)
+            setPickedOrg(null)
+            setOrgIsDefault(false)
+            setOrgDefaultAllowed(false)
+          }
           if (mapped.fields.expires_at)
             field('expiresLocal', mapped.fields.expires_at, true)
           if (mapped.fields.role) {
@@ -266,6 +279,7 @@ export function RoleAssignDialog({ api, target, onDone }: Props) {
     form.clearErrors()
     setOrgScope('app')
     setPickedOrg(null)
+    setOrgIsDefault(false)
     setOrgError(null)
   }
 
@@ -516,6 +530,7 @@ export function RoleAssignDialog({ api, target, onDone }: Props) {
                       onChange={() => {
                         setOrgScope('app')
                         setPickedOrg(null)
+                        setOrgIsDefault(false)
                         setOrgError(null)
                       }}
                     />
@@ -526,7 +541,10 @@ export function RoleAssignDialog({ api, target, onDone }: Props) {
                       type='radio'
                       name='org-scope'
                       checked={orgScope === 'org'}
-                      onChange={() => setOrgScope('org')}
+                      onChange={() => {
+                        setOrgScope('org')
+                        setOrgDefaultAllowed(true)
+                      }}
                     />
                     One organization
                   </label>
@@ -535,14 +553,18 @@ export function RoleAssignDialog({ api, target, onDone }: Props) {
                       api={api}
                       selected={pickedOrg}
                       error={orgError}
-                      inputRef={orgInputRef}
-                      onSelect={(o) => {
+                      triggerRef={orgInputRef}
+                      selectedIsDefault={orgIsDefault}
+                      autoSelectDefault={orgDefaultAllowed}
+                      onSelect={(o, how) => {
                         setPickedOrg(o)
+                        setOrgIsDefault(how === 'default')
+                        setOrgDefaultAllowed(false)
                         setOrgError(null)
                       }}
                       unavailable={
                         orgsPermission === 'denied'
-                          ? 'Searching organizations needs admin:organizations:read. Use app-wide.'
+                          ? 'Choosing an organization needs admin:organizations:read. Use app-wide.'
                           : undefined
                       }
                     />

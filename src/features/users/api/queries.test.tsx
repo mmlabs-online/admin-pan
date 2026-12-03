@@ -249,17 +249,26 @@ describe('users queries', () => {
     expect(member('email_match', 'enum').enum).toEqual(['exact', 'contains'])
   })
 
-  it("orgPickerQueryOptions: GET /organizations?q=ac&limit=10&offset=0; key under ['organizations']", async () => {
+  it("orgPickerQueryOptions: GET /organizations?q=ac&limit=50&offset=0&sort=name; key under ['organizations']", async () => {
     const { client, seen } = fakeApi(() => json(page))
     const options = orgPickerQueryOptions('ac', client)
     await new QueryClient().fetchQuery(options)
     const url = new URL(seen[0].url)
     expect(url.pathname).toBe('/api/v1/organizations')
     expect(url.searchParams.get('q')).toBe('ac')
-    expect(url.searchParams.get('limit')).toBe('10')
+    expect(url.searchParams.get('limit')).toBe('50')
     expect(url.searchParams.get('offset')).toBe('0')
+    expect(url.searchParams.get('sort')).toBe('name')
     expect(options.queryKey[0]).toBe('organizations')
     expect(options.placeholderData).toBeUndefined()
+  })
+
+  it('orgPickerQueryOptions(undefined): no q param at all, sort=name', async () => {
+    const { client, seen } = fakeApi(() => json(page))
+    await new QueryClient().fetchQuery(orgPickerQueryOptions(undefined, client))
+    const url = new URL(seen[0].url)
+    expect(url.searchParams.has('q')).toBe(false)
+    expect(url.searchParams.get('sort')).toBe('name')
   })
 
   it('list 403 surfaces ApiError 403', async () => {
