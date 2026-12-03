@@ -26,6 +26,7 @@ import { Route as AuthenticatedAuditLogIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedBugReportsIndexRouteImport } from './routes/_authenticated/bug-reports/index'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
 import { Route as AuthenticatedOrganizationsIndexRouteImport } from './routes/_authenticated/organizations/index'
+import { Route as AuthenticatedReleasesIndexRouteImport } from './routes/_authenticated/releases/index'
 import { Route as AuthenticatedReportsIndexRouteImport } from './routes/_authenticated/reports/index'
 import { Route as AuthenticatedRolesIndexRouteImport } from './routes/_authenticated/roles/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
@@ -124,6 +125,12 @@ const AuthenticatedOrganizationsIndexRoute =
     path: '/organizations/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedReleasesIndexRoute =
+  AuthenticatedReleasesIndexRouteImport.update({
+    id: '/releases/',
+    path: '/releases/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedReportsIndexRoute =
   AuthenticatedReportsIndexRouteImport.update({
     id: '/reports/',
@@ -192,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/audit-log/': typeof AuthenticatedAuditLogIndexRoute
   '/bug-reports/': typeof AuthenticatedBugReportsIndexRoute
   '/organizations/': typeof AuthenticatedOrganizationsIndexRoute
+  '/releases/': typeof AuthenticatedReleasesIndexRoute
   '/reports/': typeof AuthenticatedReportsIndexRoute
   '/roles/': typeof AuthenticatedRolesIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
@@ -217,6 +225,7 @@ export interface FileRoutesByTo {
   '/audit-log': typeof AuthenticatedAuditLogIndexRoute
   '/bug-reports': typeof AuthenticatedBugReportsIndexRoute
   '/organizations': typeof AuthenticatedOrganizationsIndexRoute
+  '/releases': typeof AuthenticatedReleasesIndexRoute
   '/reports': typeof AuthenticatedReportsIndexRoute
   '/roles': typeof AuthenticatedRolesIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
@@ -245,6 +254,7 @@ export interface FileRoutesById {
   '/_authenticated/audit-log/': typeof AuthenticatedAuditLogIndexRoute
   '/_authenticated/bug-reports/': typeof AuthenticatedBugReportsIndexRoute
   '/_authenticated/organizations/': typeof AuthenticatedOrganizationsIndexRoute
+  '/_authenticated/releases/': typeof AuthenticatedReleasesIndexRoute
   '/_authenticated/reports/': typeof AuthenticatedReportsIndexRoute
   '/_authenticated/roles/': typeof AuthenticatedRolesIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
@@ -273,6 +283,7 @@ export interface FileRouteTypes {
     | '/audit-log/'
     | '/bug-reports/'
     | '/organizations/'
+    | '/releases/'
     | '/reports/'
     | '/roles/'
     | '/settings/'
@@ -298,6 +309,7 @@ export interface FileRouteTypes {
     | '/audit-log'
     | '/bug-reports'
     | '/organizations'
+    | '/releases'
     | '/reports'
     | '/roles'
     | '/settings'
@@ -325,6 +337,7 @@ export interface FileRouteTypes {
     | '/_authenticated/audit-log/'
     | '/_authenticated/bug-reports/'
     | '/_authenticated/organizations/'
+    | '/_authenticated/releases/'
     | '/_authenticated/reports/'
     | '/_authenticated/roles/'
     | '/_authenticated/settings/'
@@ -465,6 +478,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizationsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/releases/': {
+      id: '/_authenticated/releases/'
+      path: '/releases'
+      fullPath: '/releases/'
+      preLoaderRoute: typeof AuthenticatedReleasesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/reports/': {
       id: '/_authenticated/reports/'
       path: '/reports'
@@ -555,6 +575,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAuditLogIndexRoute: typeof AuthenticatedAuditLogIndexRoute
   AuthenticatedBugReportsIndexRoute: typeof AuthenticatedBugReportsIndexRoute
   AuthenticatedOrganizationsIndexRoute: typeof AuthenticatedOrganizationsIndexRoute
+  AuthenticatedReleasesIndexRoute: typeof AuthenticatedReleasesIndexRoute
   AuthenticatedReportsIndexRoute: typeof AuthenticatedReportsIndexRoute
   AuthenticatedRolesIndexRoute: typeof AuthenticatedRolesIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
@@ -568,6 +589,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAuditLogIndexRoute: AuthenticatedAuditLogIndexRoute,
   AuthenticatedBugReportsIndexRoute: AuthenticatedBugReportsIndexRoute,
   AuthenticatedOrganizationsIndexRoute: AuthenticatedOrganizationsIndexRoute,
+  AuthenticatedReleasesIndexRoute: AuthenticatedReleasesIndexRoute,
   AuthenticatedReportsIndexRoute: AuthenticatedReportsIndexRoute,
   AuthenticatedRolesIndexRoute: AuthenticatedRolesIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,

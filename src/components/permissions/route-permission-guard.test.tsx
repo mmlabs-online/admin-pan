@@ -72,6 +72,26 @@ describe('RoutePermissionGate', () => {
     await expect.element(granted.getByText('The page')).toBeInTheDocument()
   })
 
+  it('releases route without admin:* renders the fallback naming admin:*; with it renders the page', async () => {
+    const denied = await render(
+      <WithPermissions granted={['admin:bug-reports:read']}>
+        {gate('/_authenticated/releases/')}
+      </WithPermissions>
+    )
+    await expect
+      .element(denied.getByText('Denied: admin:*'))
+      .toBeInTheDocument()
+    await expect.element(denied.getByText('The page')).not.toBeInTheDocument()
+    await denied.unmount()
+
+    const granted = await render(
+      <WithPermissions granted={['admin:*']}>
+        {gate('/_authenticated/releases/')}
+      </WithPermissions>
+    )
+    await expect.element(granted.getByText('The page')).toBeInTheDocument()
+  })
+
   it('a none or pending route renders under a deny-all source', async () => {
     for (const id of [
       '/_authenticated/settings/account',

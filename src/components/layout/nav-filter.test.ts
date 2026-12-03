@@ -87,4 +87,17 @@ describe('filterNavGroups', () => {
     )
     expect(titles(filterWith(unknownPermissionSource))).toContain('Bug reports')
   })
+
+  it('releases nav item: admin:* → shown; none or admin:bug-reports:read only → hidden; unknown → shown', () => {
+    expect(titles(filterWith(fakePermissionSource(['admin:*'])))).toContain(
+      'Releases'
+    )
+    expect(titles(filterWith(fakePermissionSource([])))).not.toContain(
+      'Releases'
+    )
+    expect(
+      titles(filterWith(fakePermissionSource(['admin:bug-reports:read'])))
+    ).not.toContain('Releases')
+    expect(titles(filterWith(unknownPermissionSource))).toContain('Releases')
+  })
 })
