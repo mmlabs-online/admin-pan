@@ -62,3 +62,37 @@ None found that I could confirm from the code alone. The first item under should
 - Verify with VoiceOver+Safari and NVDA+Firefox. cmdk's `aria-activedescendant` pattern differs between them, and DOM-based tests will not show this.
 
 Files: /home/user/admin-pan/src/features/users/components/assign-pickers.tsx and /home/user/admin-pan/src/features/users/components/role-assign-dialog.tsx. Nothing was edited.
+
+## Attempt 2
+
+PAN-049 attempt 2 a11y review (WCAG 2.2 AA). I read the code and the e25495b diff. I did not run axe, a browser or a screen reader.
+
+## 🔴 Blockers
+None.
+
+## 🟡 Should-fix
+None.
+
+## Attempt-1 items
+All seven are resolved.
+1. **Search input name** (`assign-pickers.tsx:467`): `<Command label='Search organizations'>` now fills cmdk's label. The `aria-label` on the input (L469) stays. Resolved. Still worth checking the computed name once in Chrome devtools.
+2. **Non-option children inside the listbox** (L474-528): the forbidden, error and retry blocks, and the loading, searching, empty and "More than N" paragraphs, are now siblings of `CommandList`. `CommandList` renders only when there are items and holds only `CommandItem`s. Retry is a normal tabbable button inside the modal popover. Resolved.
+3. **Chosen org not exposed** (L512-517): the Check icon is `aria-hidden`, and a `<span className='sr-only'>, selected</span>` sits next to it. Resolved. The optional initial highlight on the chosen org (`Command value`) was not adopted. That is fine.
+4. **Status messages** (L364-386, L554): the always-mounted `role=status` region now announces "Searching organizations", "Loading organizations", "No organizations match" and "N organizations. Use arrow keys." These take precedence over the selection text. The in-list `role=status` attributes are gone. Resolved.
+5. **Loading while the popover is closed** (L365-368): "Loading organizations" is announced when nothing is selected, the popover is closed, and the picker is not unavailable. The retry `role=alert` and forbidden panel (L548-553) are unchanged and still correct. Resolved. `aria-busy` on the trigger was optional and was not added.
+6. **Dangling `aria-controls`**: removed from the trigger and the `listId` prop is gone. `aria-haspopup='listbox'` and `aria-expanded` remain (L442-443). Resolved.
+7. **Generic list name** (L492): `CommandList label='Organizations'`. Resolved.
+
+## Regressions
+None found. The trigger name (label plus value), `aria-describedby` for the default note, error and reason, the `role=alert` error, `Popover modal`, and the sr-only "Selected by default" announcement are all intact. When the state message is empty, the selection text is still announced. The new test at `role-assign-dialog.test.tsx` covers the confirm step naming "Acme Corp (acme)" and sending one POST with that `org_id`. The loading test now asserts the `role=status` text.
+
+## 🟢 Notes
+- `assign-pickers.tsx:480-490`: while loading, searching, empty or in error, cmdk's `CommandInput` still carries `aria-controls` pointing at a `CommandList` that is not rendered. This is a dangling reference on a non-critical attribute. Screen readers ignore it, and axe usually does not flag it. No action needed.
+- L379: "1 organizations" is a grammar slip when there is one result. It is cosmetic. Use `organization` when the count is 1.
+- L379: this message and "Searching organizations" are announced on every debounce change. That is acceptable. Do not make the region `assertive`.
+- Still to verify visually: contrast of `text-muted-foreground` on the highlighted row (1.4.3), focus visibility on the trigger and the cmdk row (2.4.7), and reflow at 400% zoom (1.4.10).
+
+## Follow-ups
+- When PAN-023 lands, add axe/Playwright coverage for the Assign role dialog, and test with VoiceOver+Safari and NVDA+Firefox.
+
+Overall: PASS from the accessibility side. Nothing was edited.
