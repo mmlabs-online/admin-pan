@@ -185,18 +185,107 @@ describe('AppsTable', () => {
     await expect.element(screen.getByTestId('search')).toHaveTextContent('{}')
   })
 
-  it('no Members column', async () => {
-    const { client } = fakeApi(() => json(appsPage()))
+  it('Members column shows member_count (formatted) with a sort button', async () => {
+    const { client } = fakeApi(() =>
+      json(
+        appsPage([
+          { ...APPS[0], member_count: 1234 },
+          { ...APPS[1], member_count: 0 },
+        ])
+      )
+    )
+    const screen = await renderApps(client)
+    await expect
+      .element(screen.getByRole('columnheader', { name: 'Members' }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('columnheader', { name: 'Origins' }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('button', { name: 'Members', exact: true }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('cell', { name: '1,234', exact: true }))
+      .toBeVisible()
+  })
+
+  it('Members header cycles member_count -> -member_count -> default (aria-sort follows; Key ascending again)', async () => {
+    const { client, seen } = fakeApi(filtering)
     const screen = await renderApps(client)
     await expect
       .element(screen.getByText('Admin console', { exact: true }))
       .toBeVisible()
+    const th = (name: string) => screen.getByRole('columnheader', { name })
+    const members = screen.getByRole('button', { name: 'Members', exact: true })
+    await userEvent.click(members)
+    await expect.poll(() => param(last(seen), 'sort')).toBe('member_count')
+    await expect
+      .element(th('Members'))
+      .toHaveAttribute('aria-sort', 'ascending')
+    await expect
+      .element(screen.getByTestId('search'))
+      .toHaveTextContent('"sort":"member_count"')
+    await userEvent.click(members)
+    await expect.poll(() => param(last(seen), 'sort')).toBe('-member_count')
+    await expect
+      .element(th('Members'))
+      .toHaveAttribute('aria-sort', 'descending')
+    await userEvent.click(members)
+    await expect.poll(() => param(last(seen), 'sort')).toBeNull()
+    await expect
+      .element(screen.getByTestId('search'))
+      .not.toHaveTextContent('"sort"')
+    await expect.element(th('Key')).toHaveAttribute('aria-sort', 'ascending')
+    await expect.element(th('Members')).toHaveAttribute('aria-sort', 'none')
+  })
+
+  it('URL round-trip with sort=-member_count', async () => {
+    const { client, seen } = fakeApi(filtering)
+    const screen = await renderApps(client, {
+      search: { sort: '-member_count' },
+    })
     await expect
       .element(screen.getByRole('columnheader', { name: 'Members' }))
-      .not.toBeInTheDocument()
-    await expect
-      .element(screen.getByRole('columnheader', { name: 'Origins' }))
-      .toBeVisible()
+      .toHaveAttribute('aria-sort', 'descending')
+    expect(param(seen.filter(isList)[0], 'sort')).toBe('-member_count')
+  })
+
+  it('keeps the API row order for mixed-case and accented names (default, name, -name)', async () => {
+    const asc = ['alpha', 'Ánh Dương', 'bảo an', 'Cường', 'Zoë']
+    const orders: Record<string, string[]> = {
+      '': ['Zoë', 'alpha', 'Cường', 'Ánh Dương', 'bảo an'],
+      name: asc,
+      '-name': [...asc].reverse(),
+    }
+    const { client, seen } = fakeApi((req) =>
+      json(
+        appsPage(
+          orders[param(req, 'sort') ?? ''].map((name, i) => ({
+            ...APPS[0],
+            id: `00000000-0000-4000-8000-00000000000${i}`,
+            key: `app-${i}`,
+            name,
+          }))
+        )
+      )
+    )
+    const screen = await renderApps(client)
+    const names = () =>
+      screen
+        .getByRole('table')
+        .getByRole('row')
+        .elements()
+        .slice(1)
+        .map((r) => r.querySelectorAll('td')[1].textContent)
+    await expect.poll(names).toEqual(orders[''])
+    expect(param(seen.filter(isList)[0], 'sort')).toBeNull()
+    const nameButton = screen.getByRole('button', { name: 'Name', exact: true })
+    await userEvent.click(nameButton)
+    await expect.poll(() => param(last(seen), 'sort')).toBe('name')
+    await expect.poll(names).toEqual(orders.name)
+    await userEvent.click(nameButton)
+    await expect.poll(() => param(last(seen), 'sort')).toBe('-name')
+    await expect.poll(names).toEqual(orders['-name'])
   })
 
   it("live region announces '{total} apps, page 1 of n'", async () => {
@@ -324,6 +413,7 @@ describe('AppsTable', () => {
     await expect.element(th('Key')).toHaveAttribute('aria-sort', 'ascending')
     await expect.element(th('Name')).toHaveAttribute('aria-sort', 'none')
     await expect.element(th('Created')).toHaveAttribute('aria-sort', 'none')
+    await expect.element(th('Members')).toHaveAttribute('aria-sort', 'none')
     for (const name of ['Status', 'Join policy', 'Org mode', 'Origins'])
       await expect.element(th(name)).not.toHaveAttribute('aria-sort')
     expect(param(last(seen), 'sort')).toBeNull()
