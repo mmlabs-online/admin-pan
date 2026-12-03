@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Areas | api, ui |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-11-29 |
 | PR | — |
 | Gate | none |
