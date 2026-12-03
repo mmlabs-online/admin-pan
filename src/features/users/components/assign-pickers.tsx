@@ -1,11 +1,25 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { isApiError, type ApiClient, type components } from '@/api'
+import { Check, ChevronsUpDown } from 'lucide-react'
+import { SEARCH_DEBOUNCE_MS, SEARCH_MAX, toSearchTerm } from '@/lib/list-search'
 import { toPlainLabel } from '@/lib/plain-label'
 import { queryView } from '@/lib/query-view'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { Button } from '@/components/ui/button'
+import {
+  Command,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { ForbiddenPanel } from '@/components/forbidden-panel'
 import {
   PICKER_EMAIL_MAX_LENGTH,
@@ -56,7 +70,7 @@ type PickListProps<T extends { id: string }> = {
   inputRef?: React.RefObject<HTMLInputElement | null>
 }
 
-// Explicit selection (appsec F1): a search never picks anything. Results show
+// Explicit selection (appsec F1, used by PickList / UserPicker): a search never picks anything. Results show
 // only for the submitted term; typing clears the term and the selection, so a
 // slow response for an old term can't be shown or chosen.
 function PickList<T extends { id: string }>({
@@ -297,47 +311,249 @@ export function UserPicker({
   )
 }
 
-/** Find one organization by name or slug. */
+/**
+ * Pick one organization: searchable select, first active organization
+ * pre-selected. Owner decision 2026-12-03 (PAN-049, option b): the F1
+ * explicit-selection rule no longer applies to this picker. Mitigations: visible
+ * default note, name+slug on the trigger and summary, active-only default, no
+ * default after the user opened the list or after unknown_org.
+ */
 export function OrgPicker({
   api,
   selected,
+  selectedIsDefault,
+  autoSelectDefault,
   onSelect,
   unavailable,
   error,
-  inputRef,
+  triggerRef,
 }: {
   api: ApiClient
   selected: Organization | null
-  onSelect: (org: Organization | null) => void
+  selectedIsDefault: boolean
+  /** Apply the default once, when nothing is selected yet. */
+  autoSelectDefault: boolean
+  onSelect: (org: Organization, how: 'default' | 'user') => void
   unavailable?: string
   error?: string | null
-  inputRef?: React.RefObject<HTMLInputElement | null>
+  triggerRef?: React.RefObject<HTMLButtonElement | null>
 }) {
-  const [term, setTerm] = useState<string | null>(null)
+  const triggerId = useId()
+  const labelId = useId()
+  const valueId = useId()
+  const noteId = useId()
+  const errorId = useId()
+  const reasonId = useId()
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  const touched = useRef(false)
+  const applied = useRef(false)
+  const term = toSearchTerm(useDebouncedValue(text, SEARCH_DEBOUNCE_MS))
   const query = useQuery({
-    ...orgPickerQueryOptions(term ?? '', api),
-    enabled: term !== null && !unavailable,
+    ...orgPickerQueryOptions(term, api),
+    enabled: !unavailable,
   })
+  // Never show data kept from a previous term (placeholder data).
+  const view = queryView({
+    data: query.isPlaceholderData ? undefined : query.data,
+    error: query.error,
+    isPending: query.isPending || query.isPlaceholderData,
+  })
+  const searching = toSearchTerm(text) !== term
+
+  const stateMessage =
+    !open || unavailable
+      ? view.status === 'pending' && !selected && !unavailable
+        ? 'Loading organizations'
+        : ''
+      : view.status === 'pending'
+        ? searching
+          ? 'Searching organizations'
+          : 'Loading organizations'
+        : view.status !== 'success'
+          ? ''
+          : searching
+            ? 'Searching organizations'
+            : view.data.items.length === 0
+              ? 'No organizations match'
+              : `${view.data.items.length} organizations. Use arrow keys.`
+  const announcement =
+    stateMessage ||
+    (selected
+      ? selectedIsDefault
+        ? `${toPlainLabel(selected.name)} (${toPlainLabel(selected.slug)}) selected by default. Check it before granting.`
+        : `Selected ${toPlainLabel(selected.name)} (${toPlainLabel(selected.slug)})`
+      : '')
+
+  const data = term === undefined ? query.data : undefined
+  useEffect(() => {
+    if (
+      !autoSelectDefault ||
+      selected !== null ||
+      touched.current ||
+      applied.current ||
+      !data
+    )
+      return
+    const first = data.items.find((o) => o.status === 'active')
+    if (!first) return
+    applied.current = true
+    onSelect(first, 'default')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSelectDefault, selected, data])
+
+  const loadFailed = !selected && !open && view.status !== 'success'
+  const showInline = !unavailable && loadFailed
+  const describedBy =
+    [selectedIsDefault && noteId, error && errorId, unavailable && reasonId]
+      .filter(Boolean)
+      .join(' ') || undefined
+
+  const retry = (
+    <div role='alert' className='space-y-2 p-3 text-sm'>
+      <p>Couldn&apos;t load organizations.</p>
+      <Button type='button' size='sm' onClick={() => void query.refetch()}>
+        Retry
+      </Button>
+    </div>
+  )
+
   return (
-    <PickList
-      label='Find an organization'
-      noun='organizations'
-      maxLength={100}
-      term={term}
-      onTerm={setTerm}
-      query={query}
-      selected={selected}
-      onSelect={onSelect}
-      unavailable={unavailable}
-      error={error}
-      inputRef={inputRef}
-      rowName={(o) => o.name}
-      describe={(o) => (
-        <>
-          <bdi className='font-medium'>{o.name}</bdi>
-          <bdi className='text-muted-foreground'>{o.slug}</bdi>
-        </>
+    <div className='space-y-2'>
+      <Label id={labelId} htmlFor={triggerId}>
+        Organization
+      </Label>
+      <Popover
+        modal
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next)
+          if (next) touched.current = true
+          else setText('')
+        }}
+      >
+        <PopoverTrigger asChild>
+          <Button
+            id={triggerId}
+            ref={triggerRef}
+            type='button'
+            variant='outline'
+            role='combobox'
+            aria-expanded={open}
+            aria-haspopup='listbox'
+            aria-labelledby={`${labelId} ${valueId}`}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            disabled={!!unavailable}
+            className='h-auto w-full justify-between text-left whitespace-normal'
+          >
+            <span id={valueId} className='flex flex-wrap gap-x-2'>
+              {selected ? (
+                <>
+                  <bdi className='font-medium'>{selected.name}</bdi>
+                  <bdi className='text-muted-foreground'>{selected.slug}</bdi>
+                </>
+              ) : (
+                'Choose an organization'
+              )}
+            </span>
+            <ChevronsUpDown className='size-4 shrink-0 opacity-50' />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align='start'
+          className='w-(--radix-popover-trigger-width) min-w-72 p-0'
+        >
+          <Command shouldFilter={false} label='Search organizations'>
+            <CommandInput
+              aria-label='Search organizations'
+              value={text}
+              onValueChange={setText}
+              maxLength={SEARCH_MAX}
+            />
+            {view.status === 'forbidden' ? (
+              <div className='p-3'>
+                <ForbiddenPanel variant='inline' copy={view.copy} />
+              </div>
+            ) : view.status === 'error' ? (
+              retry
+            ) : view.status === 'pending' ? (
+              <p className='p-3 text-sm text-muted-foreground'>
+                {searching ? 'Searching…' : 'Loading organizations…'}
+              </p>
+            ) : searching ? (
+              <p className='p-3 text-sm text-muted-foreground'>Searching…</p>
+            ) : view.data.items.length === 0 ? (
+              <p className='p-3 text-sm text-muted-foreground'>
+                No organizations match.
+              </p>
+            ) : (
+              <>
+                <CommandList label='Organizations' className='max-h-64'>
+                  {view.data.items.map((org) => (
+                    <CommandItem
+                      key={org.id}
+                      value={org.id}
+                      onSelect={() => {
+                        onSelect(org, 'user')
+                        setOpen(false)
+                        setText('')
+                      }}
+                    >
+                      <span className='flex flex-1 flex-wrap gap-x-2'>
+                        <bdi className='font-medium'>{org.name}</bdi>
+                        <bdi className='text-muted-foreground'>{org.slug}</bdi>
+                        {org.status === 'suspended' && (
+                          <span className='text-muted-foreground'>
+                            Suspended
+                          </span>
+                        )}
+                      </span>
+                      {selected?.id === org.id && (
+                        <>
+                          <Check aria-hidden='true' className='size-4' />
+                          <span className='sr-only'>, selected</span>
+                        </>
+                      )}
+                    </CommandItem>
+                  ))}
+                </CommandList>
+                {view.data.total > view.data.items.length && (
+                  <p className='p-3 text-sm text-muted-foreground'>
+                    More than {view.data.items.length} organizations match. Keep
+                    typing to narrow.
+                  </p>
+                )}
+              </>
+            )}
+          </Command>
+        </PopoverContent>
+      </Popover>
+      {selectedIsDefault && (
+        <p id={noteId} className='text-sm text-muted-foreground'>
+          Selected by default (first active organization by name). Check it
+          before granting.
+        </p>
       )}
-    />
+      {unavailable && (
+        <p id={reasonId} className='text-sm text-muted-foreground'>
+          {unavailable}
+        </p>
+      )}
+      {error && (
+        <p id={errorId} role='alert' className='text-sm text-destructive'>
+          {error}
+        </p>
+      )}
+      {showInline &&
+        (view.status === 'forbidden' ? (
+          <ForbiddenPanel variant='inline' copy={view.copy} />
+        ) : view.status === 'error' ? (
+          retry
+        ) : null)}
+      <p role='status' aria-live='polite' className='sr-only'>
+        {announcement}
+      </p>
+    </div>
   )
 }

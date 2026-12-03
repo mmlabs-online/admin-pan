@@ -42,6 +42,22 @@ export const ACME: Organization = {
   updated_at: stamp,
 }
 
+export const GLOBEX: Organization = {
+  ...ACME,
+  id: 'c0000001-0000-4000-8000-000000000002',
+  name: 'Globex Inc',
+  slug: 'globex',
+}
+
+/** Suspended, and sorts first by name. */
+export const AARDVARK: Organization = {
+  ...ACME,
+  id: 'c0000001-0000-4000-8000-000000000003',
+  name: 'Aardvark Ltd',
+  slug: 'aardvark',
+  status: 'suspended',
+}
+
 export const assignment = (over: Partial<Assignment> = {}): Assignment => ({
   id: 'e0000001-0000-4000-8000-000000000001',
   app: 'stoktok',
@@ -178,18 +194,32 @@ export function assignmentsServer(o: Options = {}) {
       /^\/api\/v1\/apps\/[^/]+\/role-definitions\/[^/]+\/assignments$/.test(p)
     )
       return json(pageOf(o.holders ?? [], limit, offset))
-    if (p === '/api/v1/organizations')
+    if (p === '/api/v1/organizations') {
+      const term = q.get('q')
+      // Like the real API: a present but blank `q` is a 422.
+      if (term !== null && !term.trim())
+        return apiError(422, 'validation_error', [
+          {
+            loc: ['query', 'q'],
+            msg: 'String should have at least 1 character',
+          },
+        ])
       return json(
         pageOf(
-          orgs.filter((g) =>
-            `${g.name} ${g.slug}`
-              .toLowerCase()
-              .includes((q.get('q') ?? '').toLowerCase())
-          ),
+          orgs
+            .filter((g) =>
+              `${g.name} ${g.slug}`
+                .toLowerCase()
+                .includes((term ?? '').trim().toLowerCase())
+            )
+            .sort((a, b) =>
+              a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+            ),
           limit,
           offset
         )
       )
+    }
     const mo = /^\/api\/v1\/organizations\/([^/]+)$/.exec(p)
     if (mo) {
       const org = orgs.find((g) => g.id === mo[1])

@@ -33,6 +33,8 @@ export type UsersSearchBody = NonNullable<
 
 export const ASSIGNMENTS_PAGE_SIZE = 20
 export const PICKER_PAGE_SIZE = 10
+// Org picker lists more rows: it opens with a list and has no Search step.
+export const ORG_PICKER_PAGE_SIZE = 50
 // `email` max length of POST /users/search (drift-tested against the OpenAPI).
 export const PICKER_EMAIL_MAX_LENGTH = 254
 // Picker results hold emails: drop them from memory soon after the dialog closes.
@@ -213,15 +215,24 @@ export function userPickerQueryOptions(
 }
 
 /** GET /api/v1/organizations?q= for the org picker (key under ['organizations']). */
-export function orgPickerQueryOptions(q: string, api: ApiClient = getApi()) {
+export function orgPickerQueryOptions(
+  q: string | undefined,
+  api: ApiClient = getApi()
+) {
   // eslint-disable-next-line @tanstack/query/exhaustive-deps
   return queryOptions({
-    queryKey: [...organizationsKeys.all, 'picker', { q }] as const,
+    queryKey: [...organizationsKeys.all, 'picker', { q: q ?? null }] as const,
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET('/api/v1/organizations', {
           params: {
-            query: { q, limit: PICKER_PAGE_SIZE, offset: 0, sort: 'name' },
+            query: {
+              // An empty `q` is a 422: omit it instead.
+              ...(q ? { q } : {}),
+              limit: ORG_PICKER_PAGE_SIZE,
+              offset: 0,
+              sort: 'name',
+            },
           },
           signal,
         })

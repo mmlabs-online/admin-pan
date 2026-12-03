@@ -30,6 +30,7 @@ Phases: **1. UI with mock data** (PAN-001…008, done) → **2. Foundations** (P
 | PAN-015 | Apps registry and app permissions on the real API | MERGED | P1 | api, ui, auth | 1 | 2026-11-17 |
 | PAN-015b | Roles and role permissions on the real API | MERGED | P1 | api, ui, auth | 0 | 2026-11-18 |
 | PAN-015c | Role assignments (assign, revoke, holders of a role) on the real API | MERGED | P1 | api, ui, auth, security | 1 | 2026-11-18 |
+| PAN-049 | Org picker in Assign role: searchable select with a pre-selected organization | DONE | P2 | ui, ux, security, a11y | 2 | 2026-12-03 |
 | PAN-016 | Audit log on the real API | MERGED | P2 | api, ui | 1 | 2026-11-17 |
 | PAN-017 | User sessions: list and revoke | MERGED | P2 | api, ui, security | 1 | 2026-11-17 |
 | PAN-018 | Organization members and invitations | MERGED | P3 | api, ui | 0 | 2026-11-26 |
@@ -55,7 +56,7 @@ Phases: **1. UI with mock data** (PAN-001…008, done) → **2. Foundations** (P
 | PAN-034b | Apps — set an app's default, org-owner and super-admin roles | MERGED | P1 | ui, api, auth, security | 0 | 2026-11-27 |
 | PAN-035 | User picker searches with POST /users/search (exact email), no email in the URL | MERGED | P1 | api, ui, security | 0 | 2026-11-29 |
 | PAN-036 | Use the API's new role fields (assignment_count, is_org_owner, role_name, org_name) and 409 reasons | MERGED | P2 | api, ui | 1 | 2026-12-02 |
-| PAN-037 | Name sort is case- and accent-insensitive; add Members sort to the Apps list | DONE | P3 | api, ui | 1 | 2026-12-03 |
+| PAN-037 | Name sort is case- and accent-insensitive; add Members sort to the Apps list | MERGED | P3 | api, ui | 1 | 2026-12-03 |
 | PAN-038 | Access column on the Users list | MERGED | P2 | api, ui, a11y | 1 | 2026-12-01 |
 | PAN-039 | Bulk assign a role to selected users | BACKLOG | P2 | api, ui, ux, auth, security, a11y | 0 | 2026-11-30 |
 | PAN-040 | Filter users by app and role | BACKLOG | P2 | api, ui, a11y | 0 | 2026-11-30 |
