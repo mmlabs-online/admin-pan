@@ -2,9 +2,10 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Areas | api, ui, a11y |
+| Claimed by | claude@2026-12-06T06:08Z |
 | Attempts | 0 |
 | Created | 2026-11-30 |
 | PR | — |
