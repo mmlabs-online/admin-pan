@@ -48,3 +48,10 @@
 1. **For Ming:** the second criterion asks to name the "invited address", but the API deliberately withholds the email. Is naming app, role, created date and organization acceptable? If not, it needs an org-admin-api follow-up, for example a masked email. Spec, ticket and API conflict here, so this should be flagged.
 2. **For org-admin-api:** what does DELETE return for an invitation that is already revoked or expired: 204, 404 or 409 (with which reason)? The answer decides whether Revoke is safe to offer on expired rows and what copy the UI needs. Until it is known, show Revoke on pending rows only.
 3. Does the revoke write an audit-log entry? If yes, the confirmation copy can say "recorded in the audit log", as the other dialogs do.
+
+---
+## Orchestrator note (2026-12-06): answers from org-admin-api `main` (read-only check)
+- Delivered by org-admin-api PR #75 (merge 7853da2, on `main`); route `DELETE /organizations/{org_id}/invitations/{invitation_id}` in `app/modules/organizations/router.py`.
+- `InvitationAdminService.revoke` (`app/modules/invitations/admin_service.py`): "Pending or expired-unrevoked: revoked and audited. Already revoked: no-op (204). Accepted: 409. Unknown or of another org: 404." The revoke is a conditional UPDATE (atomic against accept).
+- Audit: writes `organization_invitation.revoked` (`AuditAction.ORGANIZATION_INVITATION_REVOKED`, `changes={"reason":"staff"}`), so the dialog may say the revoke is recorded in the audit log (plan A4).
+- So plan A2 ("pending only") can widen to expired rows: the API revokes them with 204. Decision for Ming in the batch round.
