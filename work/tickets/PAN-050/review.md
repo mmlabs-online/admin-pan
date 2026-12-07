@@ -62,7 +62,7 @@ No violations found. R1/R4 (server still decides; UI mirrors `issue()` exactly),
 recorded), R8 (all checks green), R6 (no HTML sinks; scope rendered as text).
 
 ### Blockers from review agents
-To be filled by the orchestrator from `a11y-review.md`.
+None (a11y-review.md attempt 1: PASS, no 🔴; its 🟡 WCAG 4.1.3 live region fixed after review: the runtime note `role=status` paragraph is now always mounted).
 
 ### Nits (do not block)
 - 💭 Plan accuracy: the plan said the snapshot drift was "all USR-45-related"; it also includes unrelated org-admin-api
