@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P1 |
 | Size | S |
 | Areas | ui, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-07 |
 | Claimed by | claude@2026-12-07T13:28:56Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/54 |
 
 ## Goal
 Staff can issue the two app-credential scopes that org-admin-api USR-45 added (ADR-0031) from the app's Credentials
@@ -58,3 +58,4 @@ tab, so Ming can set up mail-service (org-admin-api M-16) without curl.
 - 2026-12-07 (orchestrator): created at Ming's request ("làm #112").
 
 ## Handoff
+- 2026-12-07 — claude — DONE. Fast lane: planner (sonnet), implementer (sonnet), reviewer PASS (opus), a11y PASS (sonnet) = 4 calls. After review the orchestrator fixed the a11y 🟡 (runtime note live region always mounted). Snapshot refresh also brought 4 bug-report audit actions, an ETag header and If-Match description text (harmless). Medium tier: waiting for Ming's merge approval.

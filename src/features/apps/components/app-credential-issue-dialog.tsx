@@ -305,11 +305,16 @@ export function AppCredentialIssueDialog({
                 />
               </form>
             </Form>
-            {chosen && isRuntimeScope(chosen) && (
-              <p role='status' aria-live='polite' className='text-sm'>
-                {runtimeNote(chosen, app.name)}
-              </p>
-            )}
+            {/* Always mounted so the note is announced when it appears (WCAG 4.1.3). */}
+            <p
+              role='status'
+              aria-live='polite'
+              className='text-sm empty:hidden'
+            >
+              {chosen && isRuntimeScope(chosen)
+                ? runtimeNote(chosen, app.name)
+                : ''}
+            </p>
             {alert?.kind === 'forbidden' && (
               <ForbiddenPanel variant='inline' copy={alert.copy} />
             )}
