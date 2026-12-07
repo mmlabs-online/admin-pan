@@ -4,7 +4,7 @@ import { FAKE_CREDENTIAL } from '@/test-utils/fake-credential'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { CREDENTIALS } from './test-data'
+import { APPS, CREDENTIALS } from './test-data'
 import { appsServer, renderApps, writes } from './test-fixtures'
 
 vi.mock('sonner', async (orig) => ({
@@ -18,6 +18,12 @@ const credCalls = (seen: Request[]) =>
   seen.filter(
     (r) => r.method === 'GET' && path(r) === '/api/v1/apps/calechip/credentials'
   )
+const MAIL_SERVICE = {
+  ...APPS[1],
+  id: '7f7f7f7f-7777-4777-8777-777777777777',
+  key: 'mail-service',
+  name: 'Mail service',
+}
 const ISSUED = { ...CREDENTIALS.calechip[0], credential: FAKE_CREDENTIAL }
 type Screen = Awaited<ReturnType<typeof renderApps>>
 
@@ -189,7 +195,12 @@ describe('AppCredentialIssueDialog', () => {
     await expect.poll(() => credCalls(seen).length).toBeGreaterThan(1)
   })
 
-  it.each(['manifest', 'org-members:read'])(
+  it.each([
+    'manifest',
+    'org-members:read',
+    'mail:send',
+    'credentials:introspect',
+  ])(
     'leak regression (%s): FAKE_CREDENTIAL is never in the mutation or query cache (while open and after close), and after close not in the DOM, storage, URL, console or toasts',
     async (scope) => {
       const consoleSpies = (
@@ -208,10 +219,13 @@ describe('AppCredentialIssueDialog', () => {
             .map((q) => q.state),
         ])
       const { client } = fakeApi(
-        appsServer(() => json({ ...ISSUED, scope }, 201))
+        appsServer(
+          () => json({ ...ISSUED, scope }, 201),
+          () => [...APPS, MAIL_SERVICE]
+        )
       )
       const screen = await renderApps(client, { queryClient })
-      const { dialog } = await openDialog(screen)
+      const { dialog } = await openDialog(screen, 'mail-service')
       await issueWith(screen, dialog, scope)
       await expect.element(dialog.getByText('Credential issued')).toBeVisible()
       expect(dump()).not.toContain(FAKE_CREDENTIAL)
@@ -273,7 +287,7 @@ describe('AppCredentialIssueDialog', () => {
     expect(document.body.innerHTML).not.toContain(FAKE_CREDENTIAL)
   })
 
-  it('403 ×2, 404, 409 admin_app / app_disabled / scope_not_available / credential_limit and 422 show their messages; the dialog stays in the confirm phase with the chosen scope kept', async () => {
+  it('403 ×2, 404, 409 admin_app / scope_not_allowed_for_app / app_disabled / scope_not_available / credential_limit and 422 show their messages; the dialog stays in the confirm phase with the chosen scope kept', async () => {
     let res: () => Response = () => apiError(403, 'admin_wildcard_required')
     const { client } = fakeApi(appsServer(() => res()))
     const screen = await renderApps(client)
@@ -292,7 +306,11 @@ describe('AppCredentialIssueDialog', () => {
       ],
       [
         conflict('admin_app'),
-        'The admin app can only have releases credentials.',
+        'The admin app can only have releases and mail:send credentials.',
+      ],
+      [
+        conflict('scope_not_allowed_for_app'),
+        'Only the mail-service app can have credentials:introspect credentials.',
       ],
       [conflict('app_disabled'), 'This app is disabled.'],
       [conflict('scope_not_available'), "This scope can't be issued yet."],
@@ -332,7 +350,7 @@ describe('AppCredentialIssueDialog', () => {
     expect(writes(seen, 'POST')).toHaveLength(0)
   })
 
-  it('calechip offers 5 scopes (no limits:write)', async () => {
+  it('calechip offers 6 scopes (no limits:write, no credentials:introspect)', async () => {
     const { client } = fakeApi(appsServer(() => json(ISSUED, 201)))
     const screen = await renderApps(client)
     const { dialog } = await openDialog(screen)
@@ -348,10 +366,71 @@ describe('AppCredentialIssueDialog', () => {
       'org-members:read',
       'usage:read',
       'usage:write',
+      'mail:send',
     ])
   })
 
-  it('admin offers only releases and calls the dialog a control-plane CI secret', async () => {
+  it('mail-service offers 7 scopes including credentials:introspect', async () => {
+    const { client } = fakeApi(
+      appsServer(
+        () => json(ISSUED, 201),
+        () => [...APPS, MAIL_SERVICE]
+      )
+    )
+    const screen = await renderApps(client)
+    const { dialog } = await openDialog(screen, 'mail-service')
+    await userEvent.click(dialog.getByRole('combobox', { name: 'Scope' }))
+    expect(
+      screen
+        .getByRole('option')
+        .elements()
+        .map((o) => o.textContent)
+    ).toEqual([
+      'manifest',
+      'releases',
+      'org-members:read',
+      'usage:read',
+      'usage:write',
+      'mail:send',
+      'credentials:introspect',
+    ])
+  })
+
+  it.each([
+    ['mail:send', 'This key lets the holder send mail as Mail service.'],
+    [
+      'credentials:introspect',
+      'This key can check whether any mail:send credential is active.',
+    ],
+  ])(
+    '%s: the pre-issue note is shown and the reveal gives backend-deploy-only advice',
+    async (scope, note) => {
+      const { client } = fakeApi(
+        appsServer(
+          () => json({ ...ISSUED, scope }, 201),
+          () => [...APPS, MAIL_SERVICE]
+        )
+      )
+      const screen = await renderApps(client)
+      const { dialog } = await openDialog(screen, 'mail-service')
+      await pickScope(screen, dialog, scope)
+      await expect.element(dialog.getByText(note)).toBeVisible()
+      await expect
+        .element(dialog.getByText(/Backend deploy environment only/).first())
+        .toBeVisible()
+      await userEvent.click(issueButton(dialog))
+      await expect.element(dialog.getByText('Credential issued')).toBeVisible()
+      await expect
+        .element(
+          dialog.getByText(
+            /only in the backend's deploy environment, never in CI variables or browser code/
+          )
+        )
+        .toBeVisible()
+    }
+  )
+
+  it('admin offers releases and mail:send and calls the dialog a control-plane CI secret', async () => {
     const { client } = fakeApi(appsServer(() => json(ISSUED, 201)))
     const adminScreen = await renderApps(client)
     const admin = await openDialog(adminScreen, 'admin')
@@ -361,7 +440,7 @@ describe('AppCredentialIssueDialog', () => {
         .getByRole('option')
         .elements()
         .map((o) => o.textContent)
-    ).toEqual(['releases'])
+    ).toEqual(['releases', 'mail:send'])
     await expect
       .element(admin.dialog.getByText(/CI secret for the control plane/))
       .toBeVisible()

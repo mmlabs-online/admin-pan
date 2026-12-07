@@ -14,6 +14,7 @@ export type AppCredentialScope = components['schemas']['AppCredentialScope']
 export type JoinRequest = components['schemas']['JoinRequestRead']
 
 export const ADMIN_APP_KEY = 'admin'
+export const MAIL_SERVICE_APP_KEY = 'mail-service'
 
 // The role selects use a sentinel for "None": Radix Select forbids ''.
 export const ROLE_NONE = 'none'
@@ -136,6 +137,8 @@ export const APP_CREDENTIAL_SCOPES = [
   'usage:read',
   'usage:write',
   'limits:write',
+  'mail:send',
+  'credentials:introspect',
 ] as const
 const _scopesMatch: Same<
   AppCredentialScope,

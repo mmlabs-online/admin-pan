@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/app-credentials/introspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Is this an active mail:send key? (mail-service only)
+         * @description Needs a `credentials:introspect` app credential of the `mail-service` app. Answers 200 `{active: true, app_key, scope}` for an active `mail:send` key of an active app, and the single body `{active: false}` for anything else, never a reason. Server-to-server only, no CORS; never cached.
+         */
+        post: operations["introspect_credential_api_v1_app_credentials_introspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apps": {
         parameters: {
             query?: never;
@@ -1727,7 +1747,7 @@ export interface components {
          * @description One scope per key (ADR-0021 §1). USR-29 adds the first runtime scope (ADR-0025).
          * @enum {string}
          */
-        AppCredentialScope: "manifest" | "releases" | "org-members:read" | "usage:read" | "usage:write" | "limits:write";
+        AppCredentialScope: "manifest" | "releases" | "org-members:read" | "usage:read" | "usage:write" | "limits:write" | "mail:send" | "credentials:introspect";
         /** AppMembers */
         AppMembers: {
             /** App Key */
@@ -1955,7 +1975,7 @@ export interface components {
          * AuditAction
          * @enum {string}
          */
-        AuditAction: "organization.created" | "organization.updated" | "organization.deleted" | "organization.members_read" | "organization.invitations_read" | "organization.invitation_created" | "organization.invitation_accepted" | "organization.invitation_revoked" | "organization.member_removed" | "user.created" | "user.disabled" | "user.enabled" | "user.display_name_changed" | "user.session_revoked" | "user.sessions_revoked" | "app.created" | "app.updated" | "app.deleted" | "app.registered" | "app.admin_origins_set" | "app.joined" | "app.join_requested" | "app.join_request_approved" | "app.join_request_rejected" | "app.join_request_cancelled" | "app_credential.issued" | "app_credential.revoked" | "deployer_credential.issued" | "deployer_credential.revoked" | "app.manifest_synced" | "entitlement.granted" | "entitlement.updated" | "entitlement.revoked" | "permission.created" | "permission.updated" | "permission.deleted" | "role.created" | "role.updated" | "role.deleted" | "role.permissions_replaced" | "role_assignment.granted" | "role_assignment.revoked" | "email_retention.purged" | "join_request_retention.purged" | "usage_events.purged" | "audit_log.purged" | "audit_log.exported" | "auth.login_succeeded" | "auth.login_failed" | "auth.logged_out" | "auth.logged_out_all" | "device_session.reuse_revoked" | "auth.password_reset_completed" | "bug_report.created" | "bug_report.attachment_added" | "bug_report.marked_done" | "bug_report.reopened" | "bug_report.note_updated" | "auth.email_verified" | "release.deleted" | "release.created" | "release.updated" | "release.deployment_reported" | "usage_metric.created" | "usage_metric.updated" | "usage_metric.archived" | "usage_metric.restored" | "usage_limit_override.set" | "usage_limit_override.updated" | "usage_limit_override.removed" | "usage.read" | "usage.consumed" | "token.super_admin_org_issued" | "usage.settled" | "usage.refunded";
+        AuditAction: "organization.created" | "organization.updated" | "organization.deleted" | "organization.members_read" | "organization.invitations_read" | "organization.invitation_created" | "organization.invitation_accepted" | "organization.invitation_revoked" | "organization.member_removed" | "user.created" | "user.disabled" | "user.enabled" | "user.display_name_changed" | "user.session_revoked" | "user.sessions_revoked" | "app.created" | "app.updated" | "app.deleted" | "app.registered" | "app.admin_origins_set" | "app.joined" | "app.join_requested" | "app.join_request_approved" | "app.join_request_rejected" | "app.join_request_cancelled" | "app_credential.issued" | "app_credential.revoked" | "app_credential.introspected" | "deployer_credential.issued" | "deployer_credential.revoked" | "app.manifest_synced" | "entitlement.granted" | "entitlement.updated" | "entitlement.revoked" | "permission.created" | "permission.updated" | "permission.deleted" | "role.created" | "role.updated" | "role.deleted" | "role.permissions_replaced" | "role_assignment.granted" | "role_assignment.revoked" | "email_retention.purged" | "join_request_retention.purged" | "usage_events.purged" | "audit_log.purged" | "audit_log.exported" | "attachment_sweep.started" | "attachment_sweep.finished" | "bug_report_attachments.purged" | "bug_reports.purged" | "auth.login_succeeded" | "auth.login_failed" | "auth.logged_out" | "auth.logged_out_all" | "device_session.reuse_revoked" | "auth.password_reset_completed" | "bug_report.created" | "bug_report.attachment_added" | "bug_report.marked_done" | "bug_report.reopened" | "bug_report.note_updated" | "auth.email_verified" | "release.deleted" | "release.created" | "release.updated" | "release.deployment_reported" | "usage_metric.created" | "usage_metric.updated" | "usage_metric.archived" | "usage_metric.restored" | "usage_limit_override.set" | "usage_limit_override.updated" | "usage_limit_override.removed" | "usage.read" | "usage.consumed" | "token.super_admin_org_issued" | "usage.settled" | "usage.refunded";
         /** AuditLogRead */
         AuditLogRead: {
             /** Action */
@@ -2275,6 +2295,15 @@ export interface components {
          * @enum {string}
          */
         ChangeRisk: "low" | "medium" | "high";
+        /** CredentialIntrospection */
+        CredentialIntrospection: {
+            /** Active */
+            active: boolean;
+            /** App Key */
+            app_key?: string | null;
+            /** Scope */
+            scope?: string | null;
+        };
         /** DashboardStats */
         DashboardStats: {
             apps: components["schemas"]["AppStats"];
@@ -4337,6 +4366,112 @@ export interface operations {
             };
         };
     };
+    introspect_credential_api_v1_app_credentials_introspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Token */
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialIntrospection"];
+                };
+            };
+            /** @description Missing or invalid app credential */
+            401: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description app_credential_mismatch, app_credential_scope or app_disabled */
+            403: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Length required */
+            411: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Body too large */
+            413: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content-Type must be application/json */
+            415: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid body (details have no values) */
+            422: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Server-generated request id (UUID4); quote it to support. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     list_apps_api_v1_apps_get: {
         parameters: {
             query?: {
@@ -4833,7 +4968,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description admin app (manifest scope), disabled app or credential limit per scope (details) */
+            /** @description admin_app, scope_not_allowed_for_app, disabled app or credential limit (details) */
             409: {
                 headers: {
                     /** @description Server-generated request id (UUID4); quote it to support. */
@@ -6650,7 +6785,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. */
+                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412. */
                 "If-Match"?: string[] | null;
             };
             path: {
@@ -6725,6 +6860,8 @@ export interface operations {
             /** @description Stale If-Match (code precondition_failed); nothing changed; carries the current ETag */
             412: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -6978,7 +7115,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. */
+                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412. */
                 "If-Match"?: string[] | null;
             };
             path: {
@@ -7042,6 +7179,8 @@ export interface operations {
             /** @description Stale If-Match (code precondition_failed); nothing changed; carries the current ETag */
             412: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -9794,7 +9933,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. */
+                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412. */
                 "If-Match"?: string[] | null;
             };
             path: {
@@ -9857,6 +9996,8 @@ export interface operations {
             /** @description Stale If-Match (code precondition_failed); nothing changed; carries the current ETag */
             412: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -10460,7 +10601,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. */
+                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412. */
                 "If-Match"?: string[] | null;
             };
             path: {
@@ -10523,6 +10664,8 @@ export interface operations {
             /** @description Stale If-Match (code precondition_failed); nothing changed; carries the current ETag */
             412: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -10843,7 +10986,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. */
+                /** @description Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412. */
                 "If-Match"?: string[] | null;
             };
             path: {
@@ -10907,6 +11050,8 @@ export interface operations {
             /** @description Stale If-Match (code precondition_failed); nothing changed; carries the current ETag */
             412: {
                 headers: {
+                    /** @description Strong version tag of the resource (derived from `updated_at`). */
+                    ETag?: string;
                     /** @description Server-generated request id (UUID4); quote it to support. */
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
