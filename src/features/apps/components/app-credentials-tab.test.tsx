@@ -231,6 +231,44 @@ describe('AppCredentialsTab', () => {
       .toBeVisible()
   })
 
+  it('lists mail:send, credentials:introspect and an unknown scope value; table and Revoke still work', async () => {
+    const base = CREDENTIALS.calechip[0]
+    const items = [
+      {
+        ...base,
+        id: 'b0000000-0000-4000-8000-000000000001',
+        scope: 'mail:send',
+      },
+      {
+        ...base,
+        id: 'b0000000-0000-4000-8000-000000000002',
+        key_id: 'bbbb000000000002',
+        scope: 'credentials:introspect',
+      },
+      {
+        ...base,
+        id: 'b0000000-0000-4000-8000-000000000003',
+        key_id: 'bbbb000000000003',
+        scope: 'future:scope',
+      },
+    ] as typeof CREDENTIALS.calechip
+    const { client } = fakeApi(
+      server(
+        () => json({}),
+        () => json(credentialsPage(items))
+      )
+    )
+    const screen = await renderApps(client)
+    const sheet = await openTab(screen, 'calechip')
+    for (const scope of ['mail:send', 'credentials:introspect', 'future:scope'])
+      await expect
+        .element(sheet.getByText(scope, { exact: true }))
+        .toBeVisible()
+    await expect
+      .element(sheet.getByRole('button', { name: 'Revoke bbbb000000000003' }))
+      .toBeVisible()
+  })
+
   it("granted admin:apps:read + admin:apps:write without admin:*: Issue disabled with 'Requires admin:*' linked by aria-describedby; granted all: enabled", async () => {
     const { client } = fakeApi(server(() => json({})))
     let screen = await renderApps(client, {

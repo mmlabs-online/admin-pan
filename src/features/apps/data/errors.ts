@@ -396,7 +396,13 @@ export function credentialIssueError(
   if (isApiError(error, 409)) {
     switch (firstReason(error)) {
       case 'admin_app':
-        return message('The admin app can only have releases credentials.')
+        return message(
+          'The admin app can only have releases and mail:send credentials.'
+        )
+      case 'scope_not_allowed_for_app':
+        return message(
+          'Only the mail-service app can have credentials:introspect credentials.'
+        )
       case 'app_disabled':
         return message(
           'This app is disabled. Enable it before issuing a credential.'
