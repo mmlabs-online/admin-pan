@@ -86,6 +86,31 @@ API: `/api/v1/organizations` CRUD — **org-admin-api ADM-001** (done). Note: th
 Apps registry (join policy, org mode, origins, default role), roles and their permissions, role assignments per user (app scope or one org), revoke sessions.
 API: **org-admin-api USR-02** (backlog), sessions revoke (identity-architecture §4).
 
+#### §5.4.1 Open an app's own admin panel (proposed, owner request 2026-12-14)
+Owner request (2026-12-14): on the Apps page staff can open each app's own admin UI (e.g. `https://stoktok.mmlabs.online/admin`) in a new tab with an **"Open admin panel"** action.
+
+- **Scope (owner, 2026-12-14).** The action is a **link to the app's own, separate admin UI**. It is **not** a per-app page inside admin-pan and **not** the per-app admins question (Q16, still open and independent of this).
+- **Problem.** Staff who manage an app in admin-pan and then need its product-side admin have to know or look up that app's admin URL. Nothing in the registry records it, so the knowledge lives in people's heads and bookmarks.
+- **Proposal.**
+  1. A new optional field **`admin_url`** on the app, owned and stored by org-admin-api (on `AppCreate`, `AppUpdate`, `AppRead`). `null` = the app has no admin UI (or none recorded).
+  2. **Row action** "Open admin panel" in the Apps table and a link of the same name in the **app detail sheet**, opening the URL in a new tab (`target="_blank"`, `rel="noopener noreferrer"`), with an external-link icon and the destination host shown next to it (detail sheet) so staff see where they are going. Apps without a usable `admin_url` show no action in the row menu and "No admin panel" in the detail sheet.
+  3. **Editing:** an optional "Admin panel URL" input in the existing app form (create and edit), shown with `admin:apps:update` (R4; create follows the create form's existing permission). Empty input clears the field (`null`). The API's validation errors are shown on the field; the API's 403 is handled.
+- **Rules.**
+  - **No invented URLs (R1).** admin-pan never builds or guesses the URL (e.g. from `origins` + `/admin`). No `admin_url` from the API → no link.
+  - **Scheme check before render (R6).** Even though the API validates it, the value is treated as untrusted: it is rendered as `href` only after `safeExternalHref` (`src/lib/safe-external-href.ts`) accepts it — https only, plus `http://localhost` / `127.0.0.1` if Q17 allows it for dev. A value that fails the check shows as plain text with no link. Never `javascript:`, `data:`, relative or protocol-relative URLs.
+  - **The link grants nothing.** Opening it does not pass the admin-pan token or any session; the target app does its own sign-in and authorization. No token, email or other data is appended to the URL (R5).
+  - **Owned by the API:** validation of `admin_url` (scheme, host rules per Q17, max length), storage, and the audit entry (before/after) on change.
+- **Not in this iteration:** reachability / health checks of the URL (Q20), embedding the app's admin in admin-pan (iframe), single sign-on hand-off to the app's admin, per-app admins (Q16).
+
+API needs for §5.4.1 (contract snapshot `src/api/openapi.json`, 2026-12-14):
+
+| Need | Endpoint | State |
+|---|---|---|
+| Read the admin URL | `GET /api/v1/apps`, `GET /api/v1/apps/{key}` — `AppRead` gains `admin_url: string \| null` (`admin:apps:read`) | **missing** — `AppRead` has `id, key, name, origins, join_policy, org_mode, default_role_id, org_owner_role_id, status, member_count, created_at, updated_at` only; propose org-admin-api ticket |
+| Set / clear on create | `POST /api/v1/apps` — `AppCreate` gains optional `admin_url` | **missing** — same org-admin-api ticket |
+| Set / clear on edit | `PATCH /api/v1/apps/{key}` — `AppUpdate` gains optional `admin_url` (`null` clears) (`admin:apps:update`); invalid value → 422 error envelope with a field-level `details` entry | **missing** — same org-admin-api ticket |
+| Audit of the change | audit entry with before/after `admin_url` on app update | **missing** — same org-admin-api ticket (follows the API's existing app-update audit) |
+
 ### §5.5 Audit log
 Read-only, filterable list (actor, action, target, time) with before/after detail; links from users/orgs to their history.
 API: **org-admin-api ADM-004** (backlog).
@@ -153,12 +178,19 @@ API: `GET /api/v1/releases`, `/releases/live`, `/releases/{id}`, `DELETE /releas
 - [x] Q14. **answered 2026-11-19** (org-admin-api spec §5.13, cross-repo follow-ups): the Releases page includes delete of a wrong record. (Question: Release log (§5.9): offer delete in v1?)
 - [x] Q15. **answered 2026-11-30:** yes. (Question: Link from a release's bug-report counts to the filtered bug report list?)
 - [ ] Q16. Per-app admins and bug reports (§5.8): which role is "the admin of an app" (a designated role per app), and do they work in admin-pan (they then need `admin` app membership) or inside their own app? (Proposal: a designated role, in admin-pan, with the API filtering to their apps.)
+- [ ] Q17. App admin panel link (§5.4.1): which URLs may `admin_url` hold? Options: (a) https only, any host; (b) https only, host must be the host of one of the app's own `origins`; (c) https only, host on `*.mmlabs.online`; plus: allow `http://localhost` / `127.0.0.1` for local dev? (Proposal: (b) — `origins` is already the trusted host list of the app, and stoktok's admin lives on its own origin; the API rejects anything else; `http://localhost` / `127.0.0.1` accepted only where the API's environment allows it (not in production), and admin-pan links it only for those two hosts. Max length 2048.)
+- [ ] Q18. App admin panel link: when the app is **disabled**, is the link still shown? (Proposal: yes, still shown, with an "app is disabled" note next to it — staff may need the app's admin to investigate; whether it works is the target app's business.)
+- [ ] Q19. App admin panel link: who sees it? (Proposal: everyone who can see the Apps page (`admin:apps:read`); the link carries no access, the target app enforces its own sign-in. Editing needs `admin:apps:update`.)
+- [ ] Q20. App admin panel link: should anyone check that the URL is reachable? (Proposal: no — not in admin-pan (a cross-origin probe would need CORS / a CSP `connect-src` widening and is outside R1), and not required in the API at write time; a broken link is fixed by editing the field.)
+- [ ] Q21. App admin panel link: where does the action appear — row action, detail sheet, or both — and may `admin_url` be set already when creating an app, or only by edit? (Proposal: both places; settable on create and edit.)
 
 ## §9 Tickets
 
 All tickets are in [`work/backlog.md`](../work/backlog.md). Phase 1 (screens on mock data) is done; the rest waits on org-admin-api endpoints, except PAN-009.
 
 API gaps (2026-11-30): app-scoped bug report access (§5.8, Q16) and staff second factor (§8 Q6; request in `work/org-admin-api-requests-2026-11-30.md`); reports (PAN-021, deferred by the owner, conflicts with org-admin-api ADM-017). The §5.2.1 and §5.2.2 gaps are closed: USR-34, USR-35 and USR-36 are merged (contracts in the tickets).
+
+API gap (2026-12-14): `admin_url` on apps for the "Open admin panel" link (§5.4.1, Q17–Q21) — org-admin-api ticket to propose.
 
 Tickets for §5.2.1 and §5.2.2: PAN-038 (Access column), PAN-039 (bulk assign), PAN-040 (filters). They replace the `/idea` proposals numbered PAN-032…034, whose IDs were reused.
 
