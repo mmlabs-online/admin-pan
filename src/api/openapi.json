@@ -146,6 +146,18 @@
         "additionalProperties": false,
         "description": "New apps are `active`; their default role is the built `<key>:member` (no input for it).",
         "properties": {
+          "admin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Link to the app's own admin UI; absent or null = none. https only, at most 2048 characters, no query string; its origin (scheme, host, port) must be one of this request's origins. Loopback (http or https) is accepted only outside staging and production. Stored normalized: scheme and host lowercased, default port dropped. Must not contain credentials or tokens.",
+            "title": "Admin Url"
+          },
           "join_policy": {
             "$ref": "#/components/schemas/JoinPolicy",
             "default": "open"
@@ -486,6 +498,18 @@
       },
       "AppRead": {
         "properties": {
+          "admin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Link to the app's own admin UI, or null when unset. https only, at most 2048 characters, no query string; its origin (scheme, host, port) must be one of the app's origins. Loopback (http or https) is accepted only outside staging and production. Not allowed on the `admin` app. Stored normalized: scheme and host lowercased, default port dropped. Must not contain credentials or tokens.",
+            "title": "Admin Url"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -629,8 +653,20 @@
       },
       "AppUpdate": {
         "additionalProperties": false,
-        "description": "Partial update; `key` is immutable. Null only for the role ids.",
+        "description": "Partial update; `key` is immutable. Null only for the role ids and admin_url.",
         "properties": {
+          "admin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Link to the app's own admin UI: set, or null to clear; absent leaves it unchanged. Validated against the resulting origins (its origin must be one of them); https only, at most 2048 characters, no query string; loopback only outside staging and production; not allowed on the `admin` app. An empty string is refused (use null). Must not contain credentials or tokens.",
+            "title": "Admin Url"
+          },
           "default_role_id": {
             "anyOf": [
               {
@@ -6952,7 +6988,7 @@
                 }
               }
             },
-            "description": "Validation failed (code=validation_error; also code=unprocessable for refused data)",
+            "description": "Invalid admin_url (details[0].field=admin_url; reasons: admin_url_invalid, admin_url_too_long, admin_url_host_not_in_origins, admin_url_loopback_not_allowed)",
             "headers": {
               "X-Request-ID": {
                 "description": "Server-generated request id (UUID4); quote it to support.",
@@ -7339,7 +7375,7 @@
                 }
               }
             },
-            "description": "Admin app invariant, origin already taken, org_mode in use or while a super-admin role is designated (reason=super_admin_role_designated), or the role to designate has assignments (reason=role_has_assignments)",
+            "description": "Admin app invariant, origin already taken, org_mode in use or while a super-admin role is designated (reason=super_admin_role_designated), or the role to designate has assignments (reason=role_has_assignments), or origins still used by admin_url (field=origins, reason=admin_url_origin_in_use)",
             "headers": {
               "X-Request-ID": {
                 "description": "Server-generated request id (UUID4); quote it to support.",
@@ -7358,7 +7394,7 @@
                 }
               }
             },
-            "description": "Invalid designation (super_admin_role_id reasons: admin_app_not_allowed, unknown_role, org_mode_required, system_role, same_as_default_role, same_as_org_owner_role, role_has_org_permissions, wildcard_not_allowed)",
+            "description": "Invalid designation (super_admin_role_id reasons: admin_app_not_allowed, unknown_role, org_mode_required, system_role, same_as_default_role, same_as_org_owner_role, role_has_org_permissions, wildcard_not_allowed) or invalid admin_url (admin_url reasons: admin_url_invalid, admin_url_too_long, admin_url_host_not_in_origins, admin_url_loopback_not_allowed, admin_app_not_allowed)",
             "headers": {
               "X-Request-ID": {
                 "description": "Server-generated request id (UUID4); quote it to support.",

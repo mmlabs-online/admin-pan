@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Can } from '@/components/permissions/can'
 import { type App } from '../data/app-schema'
+import { AdminPanelLink } from './admin-panel-link'
 import { useApps } from './apps-provider'
 
 export function AppsRowActions({ app }: { app: App }) {
@@ -34,6 +35,9 @@ export function AppsRowActions({ app }: { app: App }) {
           <Eye className='size-4' aria-hidden='true' />
           View
         </Button>
+      </Can>
+      <Can action='apps.view'>
+        <AdminPanelLink app={app} variant='row' />
       </Can>
       <Can action='apps.update'>
         <DropdownMenu modal={false}>

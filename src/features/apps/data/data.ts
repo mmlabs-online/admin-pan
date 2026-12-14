@@ -128,6 +128,9 @@ export const ROLE_FIELD_LABELS: Record<AppRoleField, string> = {
   super_admin_role_id: 'Super-admin role',
 }
 
+/** The form value for `admin_url` (the generated field is optional). */
+export const adminUrlFormValue = (app: App) => app.admin_url ?? ''
+
 const sameOrigins = (a: string[], b: string[]) =>
   a.length === b.length && a.every((v, i) => v === b[i])
 
@@ -150,6 +153,10 @@ export function appUpdateDiff(
     ...(values.org_mode !== current.org_mode && { org_mode: values.org_mode }),
     ...(!sameOrigins(origins, current.origins) && { origins }),
   }
+  // `''` clears (null); the API refuses `""`. Not sent for the admin app.
+  const adminUrl = values.admin_url.trim()
+  if (current.key !== ADMIN_APP_KEY && adminUrl !== adminUrlFormValue(current))
+    diff.admin_url = adminUrl === '' ? null : adminUrl
   for (const field of APP_ROLE_FIELDS) {
     if (!editable.includes(field)) continue
     const next = values[field] === ROLE_NONE ? null : values[field]

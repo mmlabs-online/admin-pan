@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { safeExternalHref } from './safe-external-href'
+import { safeAdminPanelHref, safeExternalHref } from './safe-external-href'
 
 describe('safeExternalHref', () => {
   it.each([
@@ -52,5 +52,38 @@ describe('safeExternalHref', () => {
     ])
       expect(safeExternalHref(raw, o)).toBeNull()
     expect(safeExternalHref('http://example.com')).not.toBeNull()
+  })
+})
+
+describe('safeAdminPanelHref', () => {
+  it.each([
+    ['https://example.com/x', 'https://example.com/x', 'example.com'],
+    [
+      'HTTPS://Example.com:8443',
+      'https://example.com:8443/',
+      'example.com:8443',
+    ],
+    ['http://localhost:5173/x', 'http://localhost:5173/x', 'localhost:5173'],
+    ['http://127.0.0.1:8080', 'http://127.0.0.1:8080/', '127.0.0.1:8080'],
+  ])('accepts %j', (raw, href, host) => {
+    expect(safeAdminPanelHref(raw)).toEqual({ href, host })
+  })
+
+  it.each([
+    'http://example.com',
+    'http://[::1]',
+    'http://localhost.evil.com',
+    'javascript:alert(1)',
+    'data:text/html,x',
+    '//example.com',
+    '/admin',
+    'example.com',
+    'https://user:pw@example.com',
+    'https://user@example.com',
+    '',
+    null,
+    undefined,
+  ])('rejects %j', (raw) => {
+    expect(safeAdminPanelHref(raw)).toBeNull()
   })
 })
