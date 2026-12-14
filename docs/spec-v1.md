@@ -94,7 +94,7 @@ Owner request (2026-12-14): on the Apps page staff can open each app's own admin
 - **Proposal.**
   1. A new optional field **`admin_url`** on the app, owned and stored by org-admin-api (on `AppCreate`, `AppUpdate`, `AppRead`). `null` = the app has no admin UI (or none recorded).
   2. **Row action** "Open admin panel" in the Apps table and a link of the same name in the **app detail sheet**, opening the URL in a new tab (`target="_blank"`, `rel="noopener noreferrer"`), with an external-link icon and the destination host shown next to it (detail sheet) so staff see where they are going. Apps without a usable `admin_url` show no action in the row menu and "No admin panel" in the detail sheet.
-  3. **Editing:** an optional "Admin panel URL" input in the existing app form (create and edit), shown with `admin:apps:update` (R4; create follows the create form's existing permission). Empty input clears the field (`null`). The API's validation errors are shown on the field; the API's 403 is handled.
+  3. **Editing:** an optional "Admin panel URL" input in the existing app form (create and edit), shown with `admin:apps:write` (R4; the API has no create/update split — ADM-068 C9); never for the `admin` app (the API refuses it, ADM-068 C4). Empty input clears the field (`null`). The API's validation errors are shown on the field; the API's 403 is handled.
 - **Rules.**
   - **No invented URLs (R1).** admin-pan never builds or guesses the URL (e.g. from `origins` + `/admin`). No `admin_url` from the API → no link.
   - **Scheme check before render (R6).** Even though the API validates it, the value is treated as untrusted: it is rendered as `href` only after `safeExternalHref` (`src/lib/safe-external-href.ts`) accepts it — https only, plus `http://localhost` / `127.0.0.1` for dev (Q17). A value that fails the check shows as plain text with no link. Never `javascript:`, `data:`, relative or protocol-relative URLs.
@@ -106,10 +106,10 @@ API needs for §5.4.1 (contract snapshot `src/api/openapi.json`, 2026-12-14):
 
 | Need | Endpoint | State |
 |---|---|---|
-| Read the admin URL | `GET /api/v1/apps`, `GET /api/v1/apps/{key}` — `AppRead` gains `admin_url: string \| null` (`admin:apps:read`) | **missing** — `AppRead` has `id, key, name, origins, join_policy, org_mode, default_role_id, org_owner_role_id, status, member_count, created_at, updated_at` only; propose org-admin-api ticket |
-| Set / clear on create | `POST /api/v1/apps` — `AppCreate` gains optional `admin_url` | **missing** — same org-admin-api ticket |
-| Set / clear on edit | `PATCH /api/v1/apps/{key}` — `AppUpdate` gains optional `admin_url` (`null` clears) (`admin:apps:update`); invalid value → 422 error envelope with a field-level `details` entry | **missing** — same org-admin-api ticket |
-| Audit of the change | audit entry with before/after `admin_url` on app update | **missing** — same org-admin-api ticket (follows the API's existing app-update audit) |
+| Read the admin URL | `GET /api/v1/apps`, `GET /api/v1/apps/{key}` — `AppRead` gains `admin_url: string \| null` (`admin:apps:read`) | exists — org-admin-api ADM-068 (merged 2026-12-14) |
+| Set / clear on create | `POST /api/v1/apps` — `AppCreate` gains optional `admin_url` | exists — org-admin-api ADM-068 (merged 2026-12-14) |
+| Set / clear on edit | `PATCH /api/v1/apps/{key}` — `AppUpdate` gains optional `admin_url` (`null` clears) (`admin:apps:write`); invalid value → 422 error envelope with a field-level `details` entry | exists — org-admin-api ADM-068 (merged 2026-12-14) |
+| Audit of the change | audit entry with before/after `admin_url` on app update | exists — org-admin-api ADM-068 (merged 2026-12-14) |
 
 ### §5.5 Audit log
 Read-only, filterable list (actor, action, target, time) with before/after detail; links from users/orgs to their history.
@@ -190,7 +190,7 @@ All tickets are in [`work/backlog.md`](../work/backlog.md). Phase 1 (screens on 
 
 API gaps (2026-11-30): app-scoped bug report access (§5.8, Q16) and staff second factor (§8 Q6; request in `work/org-admin-api-requests-2026-11-30.md`); reports (PAN-021, deferred by the owner, conflicts with org-admin-api ADM-017). The §5.2.1 and §5.2.2 gaps are closed: USR-34, USR-35 and USR-36 are merged (contracts in the tickets).
 
-API gap (2026-12-14): `admin_url` on apps for the "Open admin panel" link (§5.4.1, Q17–Q21) — org-admin-api ticket to propose.
+API gap (2026-12-14): `admin_url` on apps for the "Open admin panel" link (§5.4.1, Q17–Q21) — closed by org-admin-api ADM-068 (merged 2026-12-14); PAN-051 builds the UI.
 
 Tickets for §5.2.1 and §5.2.2: PAN-038 (Access column), PAN-039 (bulk assign), PAN-040 (filters). They replace the `/idea` proposals numbered PAN-032…034, whose IDs were reused.
 
