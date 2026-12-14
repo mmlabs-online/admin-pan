@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-14 |
-| Claimed by | claude@2026-12-14T04:35:36Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/admin-pan/pull/55 |
 
 ## Goal
 Staff open each app's own admin UI straight from the Apps page, and set or clear that URL in the app form, so they
@@ -78,3 +78,9 @@ no longer have to know or type each app's admin address.
 - 2026-12-14: Q17 = (b); Q18–Q21 as proposed (spec §8).
 
 ## Handoff
+
+### 2026-12-14 — claude — DONE
+- Agent calls: 4 (planner×1 sonnet 73k, implementer×1 default 93k, reviewer×1 default 55k, accessibility-auditor×1 default 42k; tokens as reported, in+out combined).
+- Done: fast lane (no consult); plan READY; attempt 1 implemented; review PASS, a11y no blockers; PR https://github.com/mmlabs-online/admin-pan/pull/55.
+- In progress / next: Ming reviews and merges PR #55.
+- Gotchas: OpenAPI snapshot refreshed by fragments only (rest lags org-admin-api main); board updated on the session branch, not on `main` (session cannot push `main`); `app-permissions-tab` "130 app permissions" test can time out under load.
