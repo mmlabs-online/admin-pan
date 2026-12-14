@@ -520,3 +520,35 @@ describe('joinRequestDecisionError', () => {
     )
   })
 })
+
+describe('appFormError admin_url', () => {
+  it.each([
+    'admin_url_invalid',
+    'admin_url_too_long',
+    'admin_url_host_not_in_origins',
+    'admin_url_loopback_not_allowed',
+    'admin_app_not_allowed',
+  ])('422 %s shows plain words on admin_url, no alert, no server text', (r) => {
+    const result = refuse(422, 'admin_url', r)
+    expect(result.alert).toBeNull()
+    const entries = only(result)
+    expect(entries).toHaveLength(1)
+    expect(entries[0][0]).toBe('admin_url')
+    expect(entries[0][1]).not.toContain('server text')
+    expect(entries[0][1].length).toBeGreaterThan(10)
+  })
+
+  it('409 admin_url_origin_in_use maps to origins; origin_taken keeps its own copy', () => {
+    const inUse = only(refuse(409, 'origins', 'admin_url_origin_in_use'))
+    expect(inUse[0][0]).toBe('origins')
+    expect(inUse[0][1]).toContain('admin panel URL')
+    const taken = only(refuse(409, 'origins', 'origin_taken'))
+    expect(taken[0][1]).toContain('already registered')
+  })
+
+  it('403 on edit is a forbidden alert', () => {
+    expect(
+      appFormError(err(403, 'permission_denied'), edit()).alert?.kind
+    ).toBe('forbidden')
+  })
+})

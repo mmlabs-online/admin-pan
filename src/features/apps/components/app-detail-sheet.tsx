@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { isApiError } from '@/api'
 import { queryView } from '@/lib/query-view'
+import { safeAdminPanelHref } from '@/lib/safe-external-href'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -25,6 +26,7 @@ import {
   orgModeLabels,
   unknownRoleLabel,
 } from '../data/data'
+import { AdminPanelLink } from './admin-panel-link'
 import { AppCredentialsTab } from './app-credentials-tab'
 import { AppJoinRequestsTab } from './app-join-requests-tab'
 import { AppPermissionsTab } from './app-permissions-tab'
@@ -160,6 +162,7 @@ function AppOverview({ app }: { app: App }) {
   const role = (id: string | null | undefined) => (
     <RoleRef id={id} status={rolesQ.status} keyById={keyById} />
   )
+  const adminPanel = safeAdminPanelHref(app.admin_url)
   const rows: [string, React.ReactNode][] = [
     ['Key', <span className='font-mono'>{app.key}</span>],
     ['Name', app.name],
@@ -179,6 +182,22 @@ function AppOverview({ app }: { app: App }) {
           ],
         ]
       : []),
+    [
+      'Admin panel',
+      adminPanel ? (
+        <span className='flex flex-wrap items-center gap-x-2'>
+          <AdminPanelLink app={app} variant='sheet' />
+          <span className='font-mono'>{adminPanel.host}</span>
+          {app.status === 'disabled' && (
+            <span className='text-muted-foreground'>(app is disabled)</span>
+          )}
+        </span>
+      ) : app.admin_url ? (
+        <code className='break-all'>{app.admin_url}</code>
+      ) : (
+        <span className='text-muted-foreground'>No admin panel</span>
+      ),
+    ],
     [
       'Created',
       <time dateTime={app.created_at}>{formatDate(app.created_at)}</time>,

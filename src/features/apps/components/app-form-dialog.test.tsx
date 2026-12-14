@@ -674,3 +674,153 @@ describe('App edit dialog: roles', () => {
     expect(await writes(seen, 'PATCH')[0].json()).toEqual({ name: 'Cal' })
   })
 })
+
+describe('App form: admin_url', () => {
+  beforeEach(() => vi.clearAllMocks())
+  const urlBox = (d: ReturnType<Screen['getByRole']>) =>
+    d.getByRole('textbox', { name: 'Admin panel URL' })
+  const save = (d: ReturnType<Screen['getByRole']>) =>
+    userEvent.click(d.getByRole('button', { name: 'Save changes' }))
+  const patchWith = (...rest: Parameters<typeof appsServer>) =>
+    fakeApi(appsServer(...rest))
+
+  it('create sends admin_url', async () => {
+    const { client, seen } = patchWith(() => json(APPS[2], 201))
+    const screen = await renderApps(client)
+    const dialog = await openCreate(screen)
+    await userEvent.fill(urlBox(dialog), ' https://newapp.mmlabs.online/admin ')
+    await fillCreate(dialog, 'newapp', 'New App')
+    await expect.element(dialog).not.toBeInTheDocument()
+    expect(await writes(seen, 'POST')[0].json()).toMatchObject({
+      admin_url: 'https://newapp.mmlabs.online/admin',
+    })
+  })
+
+  it('create without URL omits it', async () => {
+    const { client, seen } = patchWith(() => json(APPS[2], 201))
+    const screen = await renderApps(client)
+    const dialog = await openCreate(screen)
+    await fillCreate(dialog, 'newapp', 'New App')
+    await expect.element(dialog).not.toBeInTheDocument()
+    expect(await writes(seen, 'POST')[0].json()).not.toHaveProperty('admin_url')
+  })
+
+  it('edit sets admin_url', async () => {
+    const { client, seen } = patchWith(() => json(APPS[3]))
+    const screen = await renderApps(client)
+    const dialog = await openEdit(screen, 'simap')
+    await expect.element(urlBox(dialog)).toHaveValue('')
+    await userEvent.fill(urlBox(dialog), 'https://simap.mmlabs.online/a')
+    await save(dialog)
+    await expect.element(dialog).not.toBeInTheDocument()
+    expect(await writes(seen, 'PATCH')[0].json()).toEqual({
+      admin_url: 'https://simap.mmlabs.online/a',
+    })
+  })
+
+  it('edit clears with null (not "")', async () => {
+    const { client, seen } = patchWith(() => json(APPS[1]))
+    const screen = await renderApps(client)
+    const dialog = await openEdit(screen, 'calechip')
+    await expect
+      .element(urlBox(dialog))
+      .toHaveValue('https://calechip.mmlabs.online/admin')
+    await userEvent.fill(urlBox(dialog), '')
+    await save(dialog)
+    await expect.element(dialog).not.toBeInTheDocument()
+    expect(await writes(seen, 'PATCH')[0].json()).toEqual({ admin_url: null })
+  })
+
+  it('edit with unchanged URL sends nothing', async () => {
+    const { client, seen } = patchWith(() => json(APPS[1]))
+    const screen = await renderApps(client)
+    const dialog = await openEdit(screen, 'calechip')
+    await save(dialog)
+    await expect.element(dialog).not.toBeInTheDocument()
+    expect(writes(seen, 'PATCH')).toHaveLength(0)
+  })
+
+  it.each([
+    ['admin_url_invalid', /^Enter a full web address/],
+    ['admin_url_too_long', /^This address is too long/],
+    ['admin_url_host_not_in_origins', /^The address must be on one of/],
+    ['admin_url_loopback_not_allowed', /^localhost addresses are not allowed/],
+    ['admin_app_not_allowed', /^The admin app can't have an admin panel URL/],
+  ])('422 %s shows on the field with a linked error', async (reason, text) => {
+    const { client } = patchWith(() =>
+      apiError(422, 'unprocessable', [{ field: 'admin_url', reason }])
+    )
+    const screen = await renderApps(client)
+    const dialog = await openEdit(screen, 'simap')
+    await userEvent.fill(urlBox(dialog), 'https://simap.mmlabs.online/a')
+    await save(dialog)
+    const message = dialog.getByText(text)
+    await expect.element(message).toBeVisible()
+    await expect.element(urlBox(dialog)).toHaveAttribute('aria-invalid', 'true')
+    const id = (message.element() as HTMLElement).id
+    expect(id).not.toBe('')
+    expect(urlBox(dialog).element().getAttribute('aria-describedby')).toContain(
+      id
+    )
+    await expect
+      .element(dialog.getByText('server text'))
+      .not.toBeInTheDocument()
+  })
+
+  it('409 admin_url_origin_in_use on origins', async () => {
+    const { client } = patchWith(() =>
+      apiError(409, 'conflict', [
+        { field: 'origins', reason: 'admin_url_origin_in_use' },
+      ])
+    )
+    const screen = await renderApps(client)
+    const dialog = await openEdit(screen, 'stoktok')
+    await userEvent.fill(
+      dialog.getByRole('textbox', { name: 'Origin 2' }),
+      'http://localhost:5174'
+    )
+    await save(dialog)
+    await expect
+      .element(dialog.getByText(/^The admin panel URL still uses one of these/))
+      .toBeVisible()
+  })
+
+  it('403 shows the forbidden panel', async () => {
+    const { client } = patchWith(() => apiError(403, 'permission_denied'))
+    const screen = await renderApps(client)
+    const dialog = await openEdit(screen, 'simap')
+    await userEvent.fill(urlBox(dialog), 'https://simap.mmlabs.online/a')
+    await save(dialog)
+    await expect
+      .element(dialog.getByRole('alert'))
+      .toHaveTextContent('Nothing was saved.')
+  })
+
+  it('URL input hidden without apps.update', async () => {
+    const { client } = patchWith(() => json(APPS[3]))
+    const screen = await renderApps(client, {
+      granted: ['admin:apps:read'],
+    })
+    await expect
+      .element(screen.getByRole('button', { name: 'Register app' }))
+      .toBeDisabled()
+    await expect
+      .element(screen.getByRole('button', { name: 'Actions for simap' }))
+      .not.toBeInTheDocument()
+  })
+
+  it('URL input shown on create with apps.register', async () => {
+    const { client } = patchWith(() => json(APPS[3]))
+    const screen = await renderApps(client, {
+      granted: ['admin:apps:read', 'admin:apps:write'],
+    })
+    await expect.element(urlBox(await openCreate(screen))).toBeVisible()
+  })
+
+  it('no URL input for the admin app', async () => {
+    const { client } = patchWith(() => json(APPS[0]))
+    const screen = await renderApps(client)
+    const dialog = await openEdit(screen, 'admin')
+    await expect.element(urlBox(dialog)).not.toBeInTheDocument()
+  })
+})

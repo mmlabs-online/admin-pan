@@ -86,6 +86,7 @@ const formOf = (over: Partial<AppForm> = {}): AppForm => ({
   join_policy: base.join_policy,
   org_mode: base.org_mode,
   origins: base.origins.map((value) => ({ value })),
+  admin_url: base.admin_url ?? '',
   default_role_id: base.default_role_id ?? 'none',
   org_owner_role_id: base.org_owner_role_id ?? 'none',
   super_admin_role_id: base.super_admin_role_id ?? 'none',
@@ -137,6 +138,74 @@ describe('appUpdateDiff', () => {
     expect(
       appUpdateDiff(base, formOf({ org_owner_role_id: ID_A }), ALL)
     ).toEqual({ org_owner_role_id: ID_A })
+  })
+})
+
+describe('appUpdateDiff admin_url', () => {
+  const withUrl: App = {
+    ...base,
+    admin_url: 'https://simap.mmlabs.online/admin',
+  }
+
+  it('set from null sends the trimmed value', () => {
+    expect(
+      appUpdateDiff(
+        { ...base, admin_url: null },
+        formOf({ admin_url: ' https://a.mmlabs.online/x ' }),
+        ALL
+      )
+    ).toEqual({ admin_url: 'https://a.mmlabs.online/x' })
+  })
+
+  it('clearing sends null, never an empty string', () => {
+    const diff = appUpdateDiff(withUrl, formOf({ admin_url: '' }), ALL)
+    expect(diff).toEqual({ admin_url: null })
+    expect(diff.admin_url).not.toBe('')
+  })
+
+  it('unchanged, or unchanged but for surrounding spaces, sends no key', () => {
+    expect(
+      appUpdateDiff(withUrl, formOf({ admin_url: withUrl.admin_url! }), ALL)
+    ).toEqual({})
+    expect(
+      appUpdateDiff(
+        withUrl,
+        formOf({ admin_url: ` ${withUrl.admin_url} ` }),
+        ALL
+      )
+    ).toEqual({})
+    expect(appUpdateDiff({ ...base, admin_url: null }, formOf(), ALL)).toEqual(
+      {}
+    )
+  })
+
+  it('the admin app never sends it', () => {
+    const admin: App = { ...base, key: 'admin', admin_url: null }
+    expect(
+      appUpdateDiff(admin, formOf({ admin_url: 'https://x.example' }), ALL)
+    ).toEqual({})
+  })
+
+  it('role fields are unaffected', () => {
+    expect(
+      appUpdateDiff(
+        { ...base, admin_url: null },
+        formOf({ admin_url: 'https://a.example', default_role_id: ID_A }),
+        ALL
+      )
+    ).toEqual({ admin_url: 'https://a.example', default_role_id: ID_A })
+  })
+})
+
+describe('openapi snapshot', () => {
+  it('has admin_url on AppCreate, AppUpdate, AppRead', () => {
+    const spec = JSON.parse(openapi) as {
+      components: { schemas: Record<string, { properties: object }> }
+    }
+    for (const name of ['AppCreate', 'AppUpdate', 'AppRead'])
+      expect(spec.components.schemas[name].properties, name).toHaveProperty(
+        'admin_url'
+      )
   })
 })
 

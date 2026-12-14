@@ -12,6 +12,7 @@ export type AppFormField =
   | 'join_policy'
   | 'org_mode'
   | 'origins'
+  | 'admin_url'
   | 'default_role_id'
   | 'org_owner_role_id'
   | 'super_admin_role_id'
@@ -28,6 +29,7 @@ const APP_FIELDS: readonly string[] = [
   'join_policy',
   'org_mode',
   'origins',
+  'admin_url',
   'default_role_id',
   'org_owner_role_id',
   'super_admin_role_id',
@@ -93,6 +95,10 @@ const firstField = (error: unknown): string | undefined => {
 }
 
 const CONFLICT_BY_FIELD: Record<string, [AppFormField, string]> = {
+  'origins/admin_url_origin_in_use': [
+    'origins',
+    'The admin panel URL still uses one of these origins. Change or clear the admin panel URL in the same save, or keep the origin.',
+  ],
   'super_admin_role_id/role_has_assignments': [
     'super_admin_role_id',
     'Users already hold this role. Revoke its assignments on the Roles page, then designate it.',
@@ -120,6 +126,26 @@ type Refusal = {
   alt?: { field: AppFormField; copy: string }
 }
 const UNPROCESSABLE_BY_FIELD: Record<string, Refusal> = {
+  'admin_url/admin_url_invalid': {
+    field: 'admin_url',
+    copy: 'Enter a full web address that starts with https:// and has no ? query.',
+  },
+  'admin_url/admin_url_too_long': {
+    field: 'admin_url',
+    copy: 'This address is too long. Use at most 2048 characters.',
+  },
+  'admin_url/admin_url_host_not_in_origins': {
+    field: 'admin_url',
+    copy: "The address must be on one of this app's origins. Add the origin first, or change the address.",
+  },
+  'admin_url/admin_url_loopback_not_allowed': {
+    field: 'admin_url',
+    copy: 'localhost addresses are not allowed in this environment.',
+  },
+  'admin_url/admin_app_not_allowed': {
+    field: 'admin_url',
+    copy: "The admin app can't have an admin panel URL.",
+  },
   'default_role_id/unknown_role': {
     field: 'default_role_id',
     copy: NO_SUCH_ROLE,

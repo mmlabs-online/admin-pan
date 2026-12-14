@@ -66,8 +66,8 @@ describe('AppDetailSheet', () => {
       .element(sheet.getByText('https://stoktok.mmlabs.online'))
       .toBeVisible()
     await expect.element(sheet.getByText('http://localhost:5173')).toBeVisible()
-    // The origins are plain text: the only link is 'Manage roles'.
-    expect(sheet.getByRole('link').elements()).toHaveLength(1)
+    // The origins are plain text: the only links are 'Manage roles' and the admin panel.
+    expect(sheet.getByRole('link').elements()).toHaveLength(2)
     expect(
       (sheet.element() as HTMLElement).querySelectorAll('time')
     ).toHaveLength(2)
@@ -219,5 +219,75 @@ describe('AppDetailSheet', () => {
     await expect
       .element(sheet.getByRole('tab', { name: 'Join requests' }))
       .not.toBeInTheDocument()
+  })
+})
+
+describe('AppDetailSheet admin panel row', () => {
+  const sheetFor = async (key: string, over: Record<string, unknown> = {}) => {
+    const apps = APPS.map((a) => (a.key === key ? { ...a, ...over } : a))
+    const { client } = fakeApi(
+      appsServer(
+        () => json({}),
+        () => apps
+      )
+    )
+    const screen = await renderApps(client)
+    return view(screen, key)
+  }
+
+  it('admin panel link: href, target, rel, name with app key, host', async () => {
+    const sheet = await sheetFor('calechip')
+    const link = sheet.getByRole('link', {
+      name: /^Open admin panel for calechip/,
+    })
+    await expect
+      .element(link)
+      .toHaveAttribute('href', 'https://calechip.mmlabs.online/admin')
+    await expect.element(link).toHaveAttribute('target', '_blank')
+    await expect.element(link).toHaveAttribute('rel', 'noopener noreferrer')
+    await expect
+      .element(sheet.getByText('calechip.mmlabs.online', { exact: true }))
+      .toBeVisible()
+  })
+
+  it('No admin panel when null', async () => {
+    const sheet = await sheetFor('simap')
+    await expect.element(sheet.getByText('No admin panel')).toBeVisible()
+    await expect
+      .element(sheet.getByRole('link', { name: /Open admin panel/ }))
+      .not.toBeInTheDocument()
+  })
+
+  it('unsafe admin_url is plain text, no anchor', async () => {
+    const sheet = await sheetFor('simap', { admin_url: 'javascript:alert(1)' })
+    await expect.element(sheet.getByText('javascript:alert(1)')).toBeVisible()
+    await expect
+      .element(sheet.getByRole('link', { name: /Open admin panel/ }))
+      .not.toBeInTheDocument()
+    await expect
+      .element(sheet.getByText('No admin panel'))
+      .not.toBeInTheDocument()
+  })
+
+  it('disabled app keeps the link and shows the note', async () => {
+    const sheet = await sheetFor('stoktok')
+    await expect
+      .element(
+        sheet.getByRole('link', { name: /Open admin panel for stoktok/ })
+      )
+      .toBeVisible()
+    await expect.element(sheet.getByText('(app is disabled)')).toBeVisible()
+  })
+
+  it('an active app has no disabled note', async () => {
+    const sheet = await sheetFor('calechip')
+    await expect
+      .element(sheet.getByText('(app is disabled)'))
+      .not.toBeInTheDocument()
+  })
+
+  it('the admin app shows No admin panel', async () => {
+    const sheet = await sheetFor('admin')
+    await expect.element(sheet.getByText('No admin panel')).toBeVisible()
   })
 })

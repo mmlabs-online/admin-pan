@@ -642,3 +642,76 @@ describe('AppsTable', () => {
       .not.toBeInTheDocument()
   })
 })
+
+describe('AppsTable admin panel row action', () => {
+  const rowOf = (screen: Awaited<ReturnType<typeof renderApps>>, key: string) =>
+    screen
+      .getByRole('table', { name: 'Apps' })
+      .getByRole('row')
+      .filter({ hasText: key })
+  const apps = (...over: [number, Partial<App>][]) =>
+    APPS.map((a, i) => ({
+      ...a,
+      ...(over.find(([n]) => n === i)?.[1] ?? {}),
+    }))
+
+  it('shows Open admin panel for an app with a safe admin_url', async () => {
+    const { client } = fakeApi(() => json(appsPage()))
+    const screen = await renderApps(client)
+    const link = rowOf(screen, 'calechip').getByRole('link', {
+      name: /^Open admin panel for calechip/,
+    })
+    await expect.element(link).toBeVisible()
+    await expect
+      .element(link)
+      .toHaveAttribute('href', 'https://calechip.mmlabs.online/admin')
+    await expect.element(link).toHaveAttribute('target', '_blank')
+    await expect.element(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('no row action when admin_url is null or unsafe', async () => {
+    const { client } = fakeApi(() =>
+      json(
+        appsPage(
+          apps(
+            [1, { admin_url: 'javascript:alert(1)' }],
+            [3, { admin_url: '/relative' }]
+          )
+        )
+      )
+    )
+    const screen = await renderApps(client)
+    await expect
+      .element(rowOf(screen, 'stoktok').getByRole('link'))
+      .toBeVisible()
+    for (const key of ['admin', 'calechip', 'simap'])
+      await expect
+        .element(
+          screen.getByRole('link', { name: new RegExp(`for ${key}( |$)`) })
+        )
+        .not.toBeInTheDocument()
+  })
+
+  it('disabled app keeps the row action', async () => {
+    const { client } = fakeApi(() => json(appsPage()))
+    const screen = await renderApps(client)
+    await expect
+      .element(
+        rowOf(screen, 'stoktok').getByRole('link', {
+          name: /^Open admin panel for stoktok/,
+        })
+      )
+      .toBeVisible()
+  })
+
+  it('read-only caller sees the link', async () => {
+    const { client } = fakeApi(() => json(appsPage()))
+    const screen = await renderApps(client, { granted: ['admin:apps:read'] })
+    await expect
+      .element(rowOf(screen, 'calechip').getByRole('link'))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('button', { name: 'Actions for calechip' }))
+      .not.toBeInTheDocument()
+  })
+})

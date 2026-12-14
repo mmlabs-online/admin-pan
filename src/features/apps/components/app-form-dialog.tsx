@@ -47,6 +47,7 @@ import {
 import {
   ADMIN_APP_NOTE,
   ROLE_FIELD_LABELS,
+  adminUrlFormValue,
   appUpdateDiff,
   joinPolicyOptions,
   orgModeOptions,
@@ -158,6 +159,12 @@ export function AppFormDialog({
     enabled: open && showRoles,
   })
   const superState = useActionPermission('apps.setSuperAdminRole')
+  const writeState = useActionPermission(
+    isEdit ? 'apps.update' : 'apps.register'
+  )
+  // The admin app can't have an admin panel URL (the API refuses it).
+  const showAdminUrl =
+    writeState !== 'denied' && currentRow?.key !== ADMIN_APP_KEY
 
   const form = useForm<AppForm>({
     resolver: zodResolver(appFormSchema),
@@ -168,6 +175,7 @@ export function AppFormDialog({
           join_policy: currentRow.join_policy,
           org_mode: currentRow.org_mode,
           origins: currentRow.origins.map((value) => ({ value })),
+          admin_url: adminUrlFormValue(currentRow),
           default_role_id: currentRow.default_role_id ?? ROLE_NONE,
           org_owner_role_id: currentRow.org_owner_role_id ?? ROLE_NONE,
           super_admin_role_id: currentRow.super_admin_role_id ?? ROLE_NONE,
@@ -178,6 +186,7 @@ export function AppFormDialog({
           join_policy: 'approval',
           org_mode: 'none',
           origins: [],
+          admin_url: '',
           default_role_id: ROLE_NONE,
           org_owner_role_id: ROLE_NONE,
           super_admin_role_id: ROLE_NONE,
@@ -235,6 +244,8 @@ export function AppFormDialog({
           join_policy: values.join_policy,
           org_mode: values.org_mode,
           origins: values.origins.map((o) => o.value.trim()),
+          ...(showAdminUrl &&
+            values.admin_url && { admin_url: values.admin_url }),
         })
       }
     } catch (error) {
@@ -533,6 +544,33 @@ export function AppFormDialog({
                   Add origin
                 </Button>
               </fieldset>
+              {showAdminUrl && (
+                <FormField
+                  control={form.control}
+                  name='admin_url'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Admin panel URL</FormLabel>
+                      <FormControl>
+                        <Input
+                          type='url'
+                          inputMode='url'
+                          placeholder='https://app.mmlabs.online/admin'
+                          autoComplete='off'
+                          className='font-mono'
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Link to this app&apos;s own admin UI. Optional; leave
+                        empty to remove it. Must start with https:// and use one
+                        of the app&apos;s origins.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
             </form>
           </Form>
         </div>

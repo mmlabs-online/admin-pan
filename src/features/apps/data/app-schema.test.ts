@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import openapi from '@/api/openapi.json?raw'
 import {
+  ADMIN_URL_MAX,
   APP_KEY_MAX,
   APP_KEY_PATTERN,
   DESCRIPTION_MAX,
@@ -19,6 +20,7 @@ const form = (over: Record<string, unknown>) =>
     join_policy: 'approval',
     org_mode: 'none',
     origins: [],
+    admin_url: '',
     default_role_id: 'none',
     org_owner_role_id: 'none',
     super_admin_role_id: 'none',
@@ -27,6 +29,18 @@ const form = (over: Record<string, unknown>) =>
 const origins = (...values: string[]) => values.map((value) => ({ value }))
 
 describe('appFormSchema', () => {
+  it('admin_url: empty and whitespace-only ok, 2048 ok, 2049 rejected, trimmed', () => {
+    expect(form({ admin_url: '' }).success).toBe(true)
+    expect(form({ admin_url: '   ' }).data?.admin_url).toBe('')
+    expect(form({ admin_url: 'x'.repeat(ADMIN_URL_MAX) }).success).toBe(true)
+    const bad = form({ admin_url: 'x'.repeat(ADMIN_URL_MAX + 1) })
+    expect(bad.success).toBe(false)
+    expect(bad.error?.issues[0].message).toBe('Use at most 2048 characters.')
+    expect(form({ admin_url: ' https://a.example ' }).data?.admin_url).toBe(
+      'https://a.example'
+    )
+  })
+
   it('app key: accepts ab, a-1, 32 chars; rejects a, 1a, A, a_b, 33 chars', () => {
     for (const ok of ['ab', 'a-1', 'a'.repeat(32)])
       expect(form({ key: ok }).success, ok).toBe(true)

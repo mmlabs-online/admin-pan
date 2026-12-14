@@ -32,6 +32,7 @@ export const APP_KEY_MAX = 32
 export const NAME_MAX = 255
 export const ORIGINS_MAX = 20
 export const ORIGIN_MAX = 255
+export const ADMIN_URL_MAX = 2048
 export const PERMISSION_SEGMENT_PATTERN = /^[a-z][a-z0-9-]{0,47}$/
 export const DESCRIPTION_MAX = 500
 
@@ -57,6 +58,11 @@ export const appFormSchema = z.object({
     .max(NAME_MAX, `Use at most ${NAME_MAX} characters.`),
   join_policy: z.enum(['open', 'approval', 'closed']),
   org_mode: z.enum(['none', 'required']),
+  // Optional; the API owns every other rule (scheme, host, query) and answers 422.
+  admin_url: z
+    .string()
+    .trim()
+    .max(ADMIN_URL_MAX, `Use at most ${ADMIN_URL_MAX} characters.`),
   default_role_id: z.string(),
   org_owner_role_id: z.string(),
   super_admin_role_id: z.string(),
