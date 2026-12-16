@@ -86,6 +86,11 @@ export const auditActionSchema = z.enum([
   'token.super_admin_org_issued',
   'usage.settled',
   'usage.refunded',
+  'app_credential.introspected',
+  'attachment_sweep.started',
+  'attachment_sweep.finished',
+  'bug_report_attachments.purged',
+  'bug_reports.purged',
 ])
 export const auditTargetSchema = z.enum([
   'organization',

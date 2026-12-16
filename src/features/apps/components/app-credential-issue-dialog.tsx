@@ -46,6 +46,19 @@ import {
 } from '../data/errors'
 import { useApps } from './apps-provider'
 
+const runtimeNote = (scope: AppCredentialScope, appName: string): string => {
+  switch (scope) {
+    case 'org-members:read':
+      return `This key can read data of every org of ${appName}.`
+    case 'mail:send':
+      return `This key lets the holder send mail as ${appName}.`
+    case 'credentials:introspect':
+      return 'This key can check whether any mail:send credential is active.'
+    default:
+      return `This key can read or report usage for ${appName}.`
+  }
+}
+
 // The scope stays in form state only: not in the URL, a toast or a query key.
 const scopeFormSchema = z.object({
   scope: z.enum(APP_CREDENTIAL_SCOPES, { error: 'Select a scope.' }),
@@ -292,13 +305,16 @@ export function AppCredentialIssueDialog({
                 />
               </form>
             </Form>
-            {chosen && isRuntimeScope(chosen) && (
-              <p role='status' aria-live='polite' className='text-sm'>
-                {chosen === 'org-members:read'
-                  ? `This key can read data of every org of ${app.name}.`
-                  : `This key can read or report usage for ${app.name}.`}
-              </p>
-            )}
+            {/* Always mounted so the note is announced when it appears (WCAG 4.1.3). */}
+            <p
+              role='status'
+              aria-live='polite'
+              className='text-sm empty:hidden'
+            >
+              {chosen && isRuntimeScope(chosen)
+                ? runtimeNote(chosen, app.name)
+                : ''}
+            </p>
             {alert?.kind === 'forbidden' && (
               <ForbiddenPanel variant='inline' copy={alert.copy} />
             )}

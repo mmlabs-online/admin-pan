@@ -430,7 +430,12 @@ describe('credentialIssueError', () => {
       return a.kind === 'message' ? a.text : a.kind
     }
     expect(text(err(409, 'conflict', reason('admin_app')))).toBe(
-      'The admin app can only have releases credentials.'
+      'The admin app can only have releases and mail:send credentials.'
+    )
+    expect(
+      text(err(409, 'conflict', reason('scope_not_allowed_for_app')))
+    ).toBe(
+      'Only the mail-service app can have credentials:introspect credentials.'
     )
     expect(text(err(409, 'conflict', reason('app_disabled')))).toContain(
       'disabled'

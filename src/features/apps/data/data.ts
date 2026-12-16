@@ -2,6 +2,7 @@ import { formatDate as formatSharedDate } from '@/lib/format'
 import { type RoleDefinition } from '@/features/roles/data/role-schema'
 import {
   ADMIN_APP_KEY,
+  MAIL_SERVICE_APP_KEY,
   APP_ROLE_FIELDS,
   ROLE_NONE,
   type App,
@@ -88,17 +89,26 @@ export const ISSUABLE_SCOPES: readonly AppCredentialScope[] = [
   'usage:write',
 ]
 
-/** Scopes offered when issuing a credential; the API refuses the rest. */
+/**
+ * Scopes offered when issuing a credential; the API refuses the rest. The
+ * admin app: releases and mail:send. credentials:introspect: mail-service only.
+ */
 export const credentialScopeOptions = (
   appKey: string
-): readonly AppCredentialScope[] =>
-  appKey === ADMIN_APP_KEY ? ['releases'] : ISSUABLE_SCOPES
+): readonly AppCredentialScope[] => {
+  if (appKey === ADMIN_APP_KEY) return ['releases', 'mail:send']
+  if (appKey === MAIL_SERVICE_APP_KEY)
+    return [...ISSUABLE_SCOPES, 'mail:send', 'credentials:introspect']
+  return [...ISSUABLE_SCOPES, 'mail:send']
+}
 
 const RUNTIME_SCOPES: readonly AppCredentialScope[] = [
   'org-members:read',
   'usage:read',
   'usage:write',
   'limits:write',
+  'mail:send',
+  'credentials:introspect',
 ]
 
 /** Runtime scopes are used by the app's backend, never by CI. */
@@ -117,6 +127,8 @@ export const credentialScopeHints: Record<AppCredentialScope, string> = {
   'usage:read': `The app's backend reads usage with it. ${RUNTIME_ADVICE}`,
   'usage:write': `The app's backend reports usage with it. ${RUNTIME_ADVICE}`,
   'limits:write': 'Not available yet.',
+  'mail:send': `Callers of mail-service authenticate with it to send mail for this app. ${RUNTIME_ADVICE}`,
+  'credentials:introspect': `mail-service asks org-admin-api with it whether a caller's mail:send key is active. ${RUNTIME_ADVICE}`,
 }
 
 export const CREDENTIAL_LIMIT_NOTE =

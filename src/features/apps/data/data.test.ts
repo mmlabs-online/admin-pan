@@ -26,25 +26,40 @@ test('formatDate returns em dash for null and en-US date otherwise', () => {
 })
 
 describe('credential scopes', () => {
-  it('credentialScopeOptions: admin -> [releases]; calechip -> manifest, releases, org-members:read, usage:read, usage:write; never limits:write', () => {
-    expect(credentialScopeOptions('admin')).toEqual(['releases'])
-    expect(credentialScopeOptions('calechip')).toEqual([
+  it('credentialScopeOptions: admin -> releases, mail:send; mail-service adds credentials:introspect; credentials:introspect only for mail-service; never limits:write', () => {
+    const issuable = [
       'manifest',
       'releases',
       'org-members:read',
       'usage:read',
       'usage:write',
+      'mail:send',
+    ]
+    expect(credentialScopeOptions('admin')).toEqual(['releases', 'mail:send'])
+    expect(credentialScopeOptions('calechip')).toEqual(issuable)
+    expect(credentialScopeOptions('mail-service')).toEqual([
+      ...issuable,
+      'credentials:introspect',
     ])
-    expect(credentialScopeOptions('calechip')).not.toContain('limits:write')
+    for (const key of ['admin', 'calechip', 'mail-service'])
+      expect(credentialScopeOptions(key)).not.toContain('limits:write')
+    expect(credentialScopeOptions('admin')).not.toContain(
+      'credentials:introspect'
+    )
+    expect(credentialScopeOptions('calechip')).not.toContain(
+      'credentials:introspect'
+    )
   })
 
-  it("isRuntimeScope true only for org-members:read, usage:read, usage:write, limits:write; every runtime hint says 'Backend deploy environment only, never CI or browser code'; every scope has a hint", () => {
+  it("isRuntimeScope true only for org-members:read, usage:read, usage:write, limits:write, mail:send, credentials:introspect; every runtime hint says 'Backend deploy environment only, never CI or browser code'; every scope has a hint", () => {
     for (const scope of APP_CREDENTIAL_SCOPES) {
       const runtime = [
         'org-members:read',
         'usage:read',
         'usage:write',
         'limits:write',
+        'mail:send',
+        'credentials:introspect',
       ].includes(scope)
       expect(isRuntimeScope(scope), scope).toBe(runtime)
       expect(credentialScopeHints[scope], scope).toBeTruthy()

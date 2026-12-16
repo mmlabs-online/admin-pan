@@ -98,6 +98,11 @@ const actionTones: Record<AuditAction, Tone> = {
   'token.super_admin_org_issued': 'warning',
   'usage.settled': 'neutral',
   'usage.refunded': 'neutral',
+  'app_credential.introspected': 'neutral',
+  'attachment_sweep.started': 'info',
+  'attachment_sweep.finished': 'info',
+  'bug_report_attachments.purged': 'warning',
+  'bug_reports.purged': 'warning',
 }
 
 const outcomeTones: Record<AuditOutcome, Tone> = {

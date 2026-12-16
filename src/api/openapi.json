@@ -376,7 +376,9 @@
           "org-members:read",
           "usage:read",
           "usage:write",
-          "limits:write"
+          "limits:write",
+          "mail:send",
+          "credentials:introspect"
         ],
         "title": "AppCredentialScope",
         "type": "string"
@@ -1032,6 +1034,7 @@
           "app.join_request_cancelled",
           "app_credential.issued",
           "app_credential.revoked",
+          "app_credential.introspected",
           "deployer_credential.issued",
           "deployer_credential.revoked",
           "app.manifest_synced",
@@ -1052,6 +1055,10 @@
           "usage_events.purged",
           "audit_log.purged",
           "audit_log.exported",
+          "attachment_sweep.started",
+          "attachment_sweep.finished",
+          "bug_report_attachments.purged",
+          "bug_reports.purged",
           "auth.login_succeeded",
           "auth.login_failed",
           "auth.logged_out",
@@ -1893,6 +1900,41 @@
         ],
         "title": "ChangeRisk",
         "type": "string"
+      },
+      "CredentialIntrospection": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "app_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Key"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "title": "CredentialIntrospection",
+        "type": "object"
       },
       "DashboardStats": {
         "properties": {
@@ -6678,6 +6720,197 @@
         ]
       }
     },
+    "/api/v1/app-credentials/introspect": {
+      "post": {
+        "description": "Needs a `credentials:introspect` app credential of the `mail-service` app. Answers 200 `{active: true, app_key, scope}` for an active `mail:send` key of an active app, and the single body `{active: false}` for anything else, never a reason. Server-to-server only, no CORS; never cached.",
+        "operationId": "introspect_credential_api_v1_app_credentials_introspect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Body of the introspection call: any string is accepted, never validated further.",
+                "properties": {
+                  "token": {
+                    "title": "Token",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "title": "CredentialIntrospect",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialIntrospection"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Missing or invalid app credential",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "app_credential_mismatch, app_credential_scope or app_disabled",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "411": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content-Length required",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Body too large",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Content-Type must be application/json",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Invalid body (details have no values)",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Server-generated request id (UUID4); quote it to support.",
+                "schema": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "appCredential": []
+          }
+        ],
+        "summary": "Is this an active mail:send key? (mail-service only)",
+        "tags": [
+          "app-credentials"
+        ]
+      }
+    },
     "/api/v1/apps": {
       "get": {
         "operationId": "list_apps_api_v1_apps_get",
@@ -7680,7 +7913,7 @@
                 }
               }
             },
-            "description": "admin app (manifest scope), disabled app or credential limit per scope (details)",
+            "description": "admin_app, scope_not_allowed_for_app, disabled app or credential limit (details)",
             "headers": {
               "X-Request-ID": {
                 "description": "Server-generated request id (UUID4); quote it to support.",
@@ -11398,7 +11631,7 @@
             }
           },
           {
-            "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional.",
+            "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412.",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -11414,7 +11647,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional.",
+              "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412.",
               "title": "If-Match"
             }
           }
@@ -11541,6 +11774,12 @@
             },
             "description": "Stale If-Match (code precondition_failed); nothing changed; carries the current ETag",
             "headers": {
+              "ETag": {
+                "description": "Strong version tag of the resource (derived from `updated_at`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request id (UUID4); quote it to support.",
                 "schema": {
@@ -12069,7 +12308,7 @@
             }
           },
           {
-            "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional.",
+            "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412.",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -12085,7 +12324,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional.",
+              "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412.",
               "title": "If-Match"
             }
           }
@@ -12193,6 +12432,12 @@
             },
             "description": "Stale If-Match (code precondition_failed); nothing changed; carries the current ETag",
             "headers": {
+              "ETag": {
+                "description": "Strong version tag of the resource (derived from `updated_at`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request id (UUID4); quote it to support.",
                 "schema": {
@@ -18129,7 +18374,7 @@
             }
           },
           {
-            "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional.",
+            "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412.",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -18145,7 +18390,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional.",
+              "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412.",
               "title": "If-Match"
             }
           }
@@ -18253,6 +18498,12 @@
             },
             "description": "Stale If-Match (code precondition_failed); nothing changed; carries the current ETag",
             "headers": {
+              "ETag": {
+                "description": "Strong version tag of the resource (derived from `updated_at`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request id (UUID4); quote it to support.",
                 "schema": {
@@ -19426,7 +19677,7 @@
             }
           },
           {
-            "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional.",
+            "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412.",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -19442,7 +19693,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional.",
+              "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412.",
               "title": "If-Match"
             }
           }
@@ -19550,6 +19801,12 @@
             },
             "description": "Stale If-Match (code precondition_failed); nothing changed; carries the current ETag",
             "headers": {
+              "ETag": {
+                "description": "Strong version tag of the resource (derived from `updated_at`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request id (UUID4); quote it to support.",
                 "schema": {
@@ -20199,7 +20456,7 @@
             }
           },
           {
-            "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional.",
+            "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412.",
             "in": "header",
             "name": "If-Match",
             "required": false,
@@ -20215,7 +20472,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional.",
+              "description": "Optional precondition (ADM-024): the `ETag` the client last saw, a comma-separated list of strong tags, or `*`. A stale, weak or malformed value gives 412 `precondition_failed` and changes nothing. Absent: the update is unconditional. Present but blank: 412.",
               "title": "If-Match"
             }
           }
@@ -20323,6 +20580,12 @@
             },
             "description": "Stale If-Match (code precondition_failed); nothing changed; carries the current ETag",
             "headers": {
+              "ETag": {
+                "description": "Strong version tag of the resource (derived from `updated_at`).",
+                "schema": {
+                  "type": "string"
+                }
+              },
               "X-Request-ID": {
                 "description": "Server-generated request id (UUID4); quote it to support.",
                 "schema": {
