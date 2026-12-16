@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P1 |
 | Size | S |
 | Areas | ui, security |
@@ -59,3 +59,4 @@ tab, so Ming can set up mail-service (org-admin-api M-16) without curl.
 
 ## Handoff
 - 2026-12-07 — claude — DONE. Fast lane: planner (sonnet), implementer (sonnet), reviewer PASS (opus), a11y PASS (sonnet) = 4 calls. After review the orchestrator fixed the a11y 🟡 (runtime note live region always mounted). Snapshot refresh also brought 4 bug-report audit actions, an ETag header and If-Match description text (harmless). Medium tier: waiting for Ming's merge approval.
+- 2026-12-16 — claude — MERGED by Ming (PR #54).
